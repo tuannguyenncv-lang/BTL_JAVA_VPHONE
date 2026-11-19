@@ -4,6 +4,7 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
+import java.time.LocalDate;
 import java.util.ArrayList;
 
 /** DAO cho don_hang và chi_tiet_don_hang. Các thao tác ghi dùng giao dịch (transaction). */
@@ -15,8 +16,18 @@ public class DonHangDAO {
             try (Statement st = c.createStatement();
                  ResultSet rs = st.executeQuery("SELECT * FROM don_hang ORDER BY ma_don_hang")) {
                 while (rs.next()) {
+                    LocalDate ngayDat = null;
+                    try {
+                        Date d = rs.getDate("ngay_dat");
+                        if (d != null) ngayDat = d.toLocalDate();
+                    } catch (Exception ignored) {}
+                    if (ngayDat == null) {
+                        String s = rs.getString("ngay_dat");
+                        if (s != null && s.length() >= 10) ngayDat = LocalDate.parse(s.substring(0, 10));
+                        else ngayDat = LocalDate.now();
+                    }
                     DonHang dh = new DonHang(rs.getString("ma_don_hang"), rs.getString("ma_khach_hang"),
-                            rs.getString("ten_khach_hang"), rs.getDate("ngay_dat").toLocalDate(),
+                            rs.getString("ten_khach_hang"), ngayDat,
                             TrangThaiDonHang.valueOf(rs.getString("trang_thai")));
                     dh.setPhuongThucThanhToan(rs.getString("phuong_thuc_tt"));
                     dh.setTrangThaiThanhToan(rs.getString("trang_thai_tt"));
@@ -55,7 +66,7 @@ public class DonHangDAO {
                     ps.setString(1, dh.getMaDonHang());
                     ps.setString(2, dh.getMaKhachHang());
                     ps.setString(3, dh.getTenKhachHang());
-                    ps.setDate(4, Date.valueOf(dh.getNgayDat()));
+                    ps.setString(4, dh.getNgayDat().toString());
                     ps.setString(5, dh.getTrangThai().name());
                     ps.setString(6, dh.getPhuongThucThanhToan());
                     ps.setString(7, dh.getTrangThaiThanhToan());

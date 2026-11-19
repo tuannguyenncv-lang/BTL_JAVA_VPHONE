@@ -1,0 +1,9 @@
+.git
+frontend/node_modules
+out
+*.class
+build/
+*.tar
+*.tar.gz
+*.zip
+

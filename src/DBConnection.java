@@ -3,12 +3,13 @@ import java.io.IOException;
 import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.SQLException;
+import java.sql.Statement;
 import java.util.Properties;
 
 /**
- * Quản lý kết nối JDBC tới Oracle Database (bản Free 23ai/26ai, PDB mặc định FREEPDB1).
- * Cấu hình đọc từ file db.properties trong thư mục chạy chương trình; thiếu file thì dùng giá trị mặc định.
- * Cần file driver ojdbc11.jar (hoặc ojdbc8.jar) trong thư mục lib.
+ * Quản lý kết nối JDBC tới SQLite Database (hoặc Oracle nếu cần).
+ * Cấu hình đọc từ file db.properties hoặc biến môi trường DB_URL.
+ * Mặc định: jdbc:sqlite:vphone.db
  */
 public final class DBConnection {
     private static final String url;
@@ -22,76 +23,90 @@ public final class DBConnection {
         } catch (IOException e) {
             // không có file cấu hình: dùng giá trị mặc định
         }
-        String host = p.getProperty("db.host", "localhost").trim();
-        String port = p.getProperty("db.port", "1521").trim();
-        String service = p.getProperty("db.service", "freepdb1").trim();
-        String tuDat = p.getProperty("db.url", "").trim();     // cho phép ghi đè nguyên chuỗi JDBC
-        url = tuDat.isEmpty() ? "jdbc:oracle:thin:@//" + host + ":" + port + "/" + service : tuDat;
-        user = p.getProperty("db.user", "vphone").trim();
-        password = p.getProperty("db.password", "vphone123");
+
+        String envUrl = System.getenv("DB_URL");
+        String tuDat = (envUrl != null && !envUrl.trim().isEmpty()) ? envUrl.trim() : p.getProperty("db.url", "").trim();
+        if (!tuDat.isEmpty()) {
+            url = tuDat;
+        } else {
+            String host = p.getProperty("db.host", "").trim();
+            if (!host.isEmpty()) {
+                String port = p.getProperty("db.port", "1521").trim();
+                String service = p.getProperty("db.service", "freepdb1").trim();
+                url = "jdbc:oracle:thin:@//" + host + ":" + port + "/" + service;
+            } else {
+                url = "jdbc:sqlite:vphone.db";
+            }
+        }
+
+        user = p.getProperty("db.user", "").trim();
+        password = p.getProperty("db.password", "");
+
+        try {
+            if (url.startsWith("jdbc:sqlite:")) {
+                Class.forName("org.sqlite.JDBC");
+            } else if (url.startsWith("jdbc:oracle:")) {
+                Class.forName("oracle.jdbc.OracleDriver");
+            }
+        } catch (ClassNotFoundException e) {
+            System.err.println("Chua tim thay driver JDBC phu hop: " + e.getMessage());
+        }
     }
 
     private DBConnection() { }
 
     public static String moTa() {
-        return url + " (user " + user + ")";
+        return url + (!user.isEmpty() ? " (user " + user + ")" : "");
     }
 
-    /** Mở một kết nối mới tới Oracle. */
+    /** Mở một kết nối mới tới CSDL. */
     public static Connection layKetNoi() {
         try {
-            return DriverManager.getConnection(url, user, password);
+            Connection c;
+            if (url.startsWith("jdbc:sqlite:")) {
+                c = DriverManager.getConnection(url);
+                try (Statement st = c.createStatement()) {
+                    st.execute("PRAGMA foreign_keys = ON;");
+                }
+            } else {
+                c = DriverManager.getConnection(url, user, password);
+            }
+            return c;
         } catch (SQLException e) {
-            throw new DataAccessException("Khong ket noi duoc Oracle (" + url + "): "
+            throw new DataAccessException("Khong ket noi duoc CSDL (" + url + "): "
                     + e.getMessage() + goiY(e), e);
         }
     }
 
-    /** Thông tin máy chủ, phiên bản Oracle, driver và schema đang dùng (lệnh: java Main --check-db). */
+    /** Thông tin máy chủ, phiên bản CSDL và driver đang dùng. */
     public static String thongTin() {
         try (Connection c = layKetNoi()) {
             java.sql.DatabaseMetaData md = c.getMetaData();
             StringBuilder sb = new StringBuilder();
             sb.append("Ket noi thanh cong den: ").append(moTa()).append('\n');
             sb.append("May chu : ").append(md.getDatabaseProductName()).append(" - ")
-              .append(md.getDatabaseProductVersion().replace('\n', ' ')).append('\n');
-            sb.append("Driver  : ").append(md.getDriverName()).append(' ').append(md.getDriverVersion()).append('\n');
-            sb.append("Schema  : ").append(c.getSchema());
+              .append(md.getDatabaseProductVersion() != null ? md.getDatabaseProductVersion().replace('\n', ' ') : "").append('\n');
+            sb.append("Driver  : ").append(md.getDriverName()).append(' ').append(md.getDriverVersion());
             return sb.toString();
         } catch (SQLException e) {
             throw new DataAccessException("Khong doc duoc thong tin may chu: " + e.getMessage(), e);
         }
     }
 
-    /** Vi phạm ràng buộc khóa ngoại (ví dụ ORA-02292: xóa dòng cha còn dòng con). */
+    /** Vi phạm ràng buộc khóa ngoại (xóa dòng cha còn dòng con). */
     public static boolean laLoiKhoaNgoai(SQLException e) {
+        String msg = e.getMessage() != null ? e.getMessage().toUpperCase() : "";
         return e instanceof java.sql.SQLIntegrityConstraintViolationException
-                || e.getErrorCode() == 2292 || e.getErrorCode() == 2291
+                || e.getErrorCode() == 2292 || e.getErrorCode() == 2291 || e.getErrorCode() == 19
+                || msg.contains("FOREIGN KEY")
                 || (e.getSQLState() != null && e.getSQLState().startsWith("23"));
     }
 
-    /** Gợi ý khắc phục các lỗi kết nối Oracle thường gặp (không dấu để hiện trên console). */
     private static String goiY(SQLException e) {
         String m = e.getMessage() == null ? "" : e.getMessage();
-        switch (e.getErrorCode()) {
-            case 1017:
-                return "\n   Goi y: sai user/mat khau, hoac chua tao user - hay chay sql/01_tao_user_oracle.sql bang SYSDBA.";
-            case 28000:
-                return "\n   Goi y: tai khoan bi khoa - chay: ALTER USER vphone ACCOUNT UNLOCK;";
-            case 12541:
-                return "\n   Goi y: service TNSListener chua chay - start service nay roi doi khoang 1 phut.";
-            case 12514:
-                return "\n   Goi y: sai service name (kiem tra db.service, vi du freepdb1) hoac OracleServiceFREE chua Running.";
-            case 12560:
-                return "\n   Goi y: thieu Service Name / ORACLE_SID - kiem tra lai db.properties.";
-            case 1034:
-            case 27101:
-                return "\n   Goi y: instance Oracle chua startup - start OracleServiceFREE.";
-            default:
-                if (m.contains("No suitable driver")) {
-                    return "\n   Goi y: chua co driver JDBC - chep ojdbc11.jar vao thu muc lib (xem lib/HUONG_DAN_DRIVER.txt).";
-                }
-                return "";
+        if (m.contains("No suitable driver")) {
+            return "\n   Goi y: chua co driver JDBC trong lib/.";
         }
+        return "";
     }
 }

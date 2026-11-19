@@ -4,6 +4,7 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
+import java.time.LocalDate;
 import java.util.ArrayList;
 
 /** DAO cho phieu_nhap và chi_tiet_phieu_nhap (ghi trong một giao dịch, kèm cập nhật tồn kho). */
@@ -15,9 +16,18 @@ public class PhieuNhapDAO {
             try (Statement st = c.createStatement();
                  ResultSet rs = st.executeQuery("SELECT * FROM phieu_nhap ORDER BY ma_phieu")) {
                 while (rs.next()) {
+                    LocalDate ngayNhap = null;
+                    try {
+                        Date d = rs.getDate("ngay_nhap");
+                        if (d != null) ngayNhap = d.toLocalDate();
+                    } catch (Exception ignored) {}
+                    if (ngayNhap == null) {
+                        String s = rs.getString("ngay_nhap");
+                        if (s != null && s.length() >= 10) ngayNhap = LocalDate.parse(s.substring(0, 10));
+                        else ngayNhap = LocalDate.now();
+                    }
                     NhaCungCap ncc = qlNCC.timTheoMa(rs.getString("ma_ncc"));
-                    ds.add(new PhieuNhap(rs.getString("ma_phieu"), ncc, rs.getString("ma_quan_tri"),
-                            rs.getDate("ngay_nhap").toLocalDate()));
+                    ds.add(new PhieuNhap(rs.getString("ma_phieu"), ncc, rs.getString("ma_quan_tri"), ngayNhap));
                 }
             }
             try (PreparedStatement ps = c.prepareStatement(
@@ -50,7 +60,7 @@ public class PhieuNhapDAO {
                     ps.setString(1, pn.getMaPhieu());
                     ps.setString(2, pn.getNhaCungCap().getMaNCC());
                     ps.setString(3, pn.getMaQuanTri());
-                    ps.setDate(4, Date.valueOf(pn.getNgayNhap()));
+                    ps.setString(4, pn.getNgayNhap().toString());
                     ps.executeUpdate();
                 }
                 try (PreparedStatement ps = c.prepareStatement(

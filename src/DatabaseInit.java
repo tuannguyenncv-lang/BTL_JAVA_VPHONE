@@ -3,120 +3,92 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
 
-/** Tạo các bảng trong schema của user kết nối (giống hệt file sql/02_tao_bang_oracle.sql). */
+/** Tạo các bảng CSDL trong SQLite/Oracle. */
 public final class DatabaseInit {
     private DatabaseInit() { }
 
-    /** Tên bảng (viết hoa, đúng như Oracle lưu) và câu lệnh tạo bảng; thứ tự theo khóa ngoại. */
+    /** Tên bảng và câu lệnh tạo bảng; thứ tự theo khóa ngoại. */
     private static final String[][] DDL = {
-        {"NGUOI_DUNG", String.join("\n",
-            "CREATE TABLE nguoi_dung (",
-            "  ma_nguoi_dung  VARCHAR2(20 CHAR)  NOT NULL,",
-            "  ho_ten         VARCHAR2(100 CHAR) NOT NULL,",
-            "  email          VARCHAR2(100 CHAR) NOT NULL,",
-            "  mat_khau       VARCHAR2(100 CHAR) NOT NULL,",
-            "  so_dien_thoai  VARCHAR2(20 CHAR),",
-            "  vai_tro        VARCHAR2(20 CHAR)  NOT NULL,",
-            "  dia_chi        VARCHAR2(200 CHAR),",
-            "  chuc_vu        VARCHAR2(100 CHAR),",
-            "  CONSTRAINT pk_nguoi_dung PRIMARY KEY (ma_nguoi_dung),",
-            "  CONSTRAINT uq_nguoi_dung_email UNIQUE (email),",
-            "  CONSTRAINT ck_nguoi_dung_vai_tro CHECK (vai_tro IN ('KHACH_HANG', 'QUAN_TRI'))",
+        {"nguoi_dung", String.join("\n",
+            "CREATE TABLE IF NOT EXISTS nguoi_dung (",
+            "  ma_nguoi_dung  TEXT NOT NULL PRIMARY KEY,",
+            "  ho_ten         TEXT NOT NULL,",
+            "  email          TEXT NOT NULL UNIQUE,",
+            "  mat_khau       TEXT NOT NULL,",
+            "  so_dien_thoai  TEXT,",
+            "  vai_tro        TEXT NOT NULL CHECK (vai_tro IN ('KHACH_HANG', 'QUAN_TRI')),",
+            "  dia_chi        TEXT,",
+            "  chuc_vu        TEXT",
             ")")},
-        {"SAN_PHAM", String.join("\n",
-            "CREATE TABLE san_pham (",
-            "  ma_sp          VARCHAR2(20 CHAR)  NOT NULL,",
-            "  ten_sp         VARCHAR2(150 CHAR) NOT NULL,",
-            "  hang           VARCHAR2(50 CHAR)  NOT NULL,",
-            "  gia_ban        NUMBER(15,0)       NOT NULL,",
-            "  so_luong_ton   NUMBER(10,0)       NOT NULL,",
-            "  loai           VARCHAR2(20 CHAR)  NOT NULL,",
-            "  ram            NUMBER(5,0),",
-            "  bo_nho         NUMBER(6,0),",
-            "  mau_sac        VARCHAR2(50 CHAR),",
-            "  loai_phu_kien  VARCHAR2(100 CHAR),",
-            "  anh            VARCHAR2(500 CHAR),",
-            "  CONSTRAINT pk_san_pham PRIMARY KEY (ma_sp),",
-            "  CONSTRAINT ck_san_pham_gia CHECK (gia_ban > 0),",
-            "  CONSTRAINT ck_san_pham_ton CHECK (so_luong_ton >= 0),",
-            "  CONSTRAINT ck_san_pham_loai CHECK (loai IN ('DIEN_THOAI', 'PHU_KIEN', 'KHAC'))",
+        {"san_pham", String.join("\n",
+            "CREATE TABLE IF NOT EXISTS san_pham (",
+            "  ma_sp          TEXT NOT NULL PRIMARY KEY,",
+            "  ten_sp         TEXT NOT NULL,",
+            "  hang           TEXT NOT NULL,",
+            "  gia_ban        REAL NOT NULL CHECK (gia_ban > 0),",
+            "  so_luong_ton   INTEGER NOT NULL CHECK (so_luong_ton >= 0),",
+            "  loai           TEXT NOT NULL CHECK (loai IN ('DIEN_THOAI', 'PHU_KIEN', 'KHAC')),",
+            "  ram            INTEGER,",
+            "  bo_nho         INTEGER,",
+            "  mau_sac        TEXT,",
+            "  loai_phu_kien  TEXT,",
+            "  anh            TEXT",
             ")")},
-        {"NHA_CUNG_CAP", String.join("\n",
-            "CREATE TABLE nha_cung_cap (",
-            "  ma_ncc         VARCHAR2(20 CHAR)  NOT NULL,",
-            "  ten_ncc        VARCHAR2(150 CHAR) NOT NULL,",
-            "  dia_chi        VARCHAR2(200 CHAR),",
-            "  so_dien_thoai  VARCHAR2(20 CHAR),",
-            "  CONSTRAINT pk_nha_cung_cap PRIMARY KEY (ma_ncc)",
+        {"nha_cung_cap", String.join("\n",
+            "CREATE TABLE IF NOT EXISTS nha_cung_cap (",
+            "  ma_ncc         TEXT NOT NULL PRIMARY KEY,",
+            "  ten_ncc        TEXT NOT NULL,",
+            "  dia_chi        TEXT,",
+            "  so_dien_thoai  TEXT",
             ")")},
-        {"DON_HANG", String.join("\n",
-            "CREATE TABLE don_hang (",
-            "  ma_don_hang    VARCHAR2(20 CHAR)  NOT NULL,",
-            "  ma_khach_hang  VARCHAR2(20 CHAR)  NOT NULL,",
-            "  ten_khach_hang VARCHAR2(100 CHAR) NOT NULL,",
-            "  ngay_dat       DATE               NOT NULL,",
-            "  trang_thai     VARCHAR2(20 CHAR)  NOT NULL,",
-            "  CONSTRAINT pk_don_hang PRIMARY KEY (ma_don_hang),",
-            "  CONSTRAINT fk_dh_khach FOREIGN KEY (ma_khach_hang) REFERENCES nguoi_dung (ma_nguoi_dung),",
-            "  CONSTRAINT ck_dh_trang_thai CHECK (trang_thai IN ('CHO_XAC_NHAN', 'DANG_GIAO', 'HOAN_THANH', 'DA_HUY'))",
+        {"don_hang", String.join("\n",
+            "CREATE TABLE IF NOT EXISTS don_hang (",
+            "  ma_don_hang    TEXT NOT NULL PRIMARY KEY,",
+            "  ma_khach_hang  TEXT NOT NULL,",
+            "  ten_khach_hang TEXT NOT NULL,",
+            "  ngay_dat       TEXT NOT NULL,",
+            "  trang_thai     TEXT NOT NULL CHECK (trang_thai IN ('CHO_XAC_NHAN', 'DANG_GIAO', 'HOAN_THANH', 'DA_HUY')),",
+            "  phuong_thuc_tt TEXT DEFAULT 'COD',",
+            "  trang_thai_tt  TEXT DEFAULT 'CHUA_THANH_TOAN',",
+            "  ma_giao_dich   TEXT,",
+            "  FOREIGN KEY (ma_khach_hang) REFERENCES nguoi_dung (ma_nguoi_dung)",
             ")")},
-        {"CHI_TIET_DON_HANG", String.join("\n",
-            "CREATE TABLE chi_tiet_don_hang (",
-            "  id             NUMBER GENERATED BY DEFAULT AS IDENTITY,",
-            "  ma_don_hang    VARCHAR2(20 CHAR)  NOT NULL,",
-            "  ma_sp          VARCHAR2(20 CHAR)  NOT NULL,",
-            "  so_luong       NUMBER(10,0)       NOT NULL,",
-            "  don_gia        NUMBER(15,0)       NOT NULL,",
-            "  CONSTRAINT pk_ct_don_hang PRIMARY KEY (id),",
-            "  CONSTRAINT ck_ctdh_so_luong CHECK (so_luong > 0),",
-            "  CONSTRAINT fk_ctdh_dh FOREIGN KEY (ma_don_hang) REFERENCES don_hang (ma_don_hang) ON DELETE CASCADE,",
-            "  CONSTRAINT fk_ctdh_sp FOREIGN KEY (ma_sp) REFERENCES san_pham (ma_sp)",
+        {"chi_tiet_don_hang", String.join("\n",
+            "CREATE TABLE IF NOT EXISTS chi_tiet_don_hang (",
+            "  id             INTEGER PRIMARY KEY AUTOINCREMENT,",
+            "  ma_don_hang    TEXT NOT NULL,",
+            "  ma_sp          TEXT NOT NULL,",
+            "  so_luong       INTEGER NOT NULL CHECK (so_luong > 0),",
+            "  don_gia        REAL NOT NULL,",
+            "  FOREIGN KEY (ma_don_hang) REFERENCES don_hang (ma_don_hang) ON DELETE CASCADE,",
+            "  FOREIGN KEY (ma_sp) REFERENCES san_pham (ma_sp)",
             ")")},
-        {"PHIEU_NHAP", String.join("\n",
-            "CREATE TABLE phieu_nhap (",
-            "  ma_phieu       VARCHAR2(20 CHAR)  NOT NULL,",
-            "  ma_ncc         VARCHAR2(20 CHAR)  NOT NULL,",
-            "  ma_quan_tri    VARCHAR2(20 CHAR)  NOT NULL,",
-            "  ngay_nhap      DATE               NOT NULL,",
-            "  CONSTRAINT pk_phieu_nhap PRIMARY KEY (ma_phieu),",
-            "  CONSTRAINT fk_pn_ncc FOREIGN KEY (ma_ncc) REFERENCES nha_cung_cap (ma_ncc),",
-            "  CONSTRAINT fk_pn_quan_tri FOREIGN KEY (ma_quan_tri) REFERENCES nguoi_dung (ma_nguoi_dung)",
+        {"phieu_nhap", String.join("\n",
+            "CREATE TABLE IF NOT EXISTS phieu_nhap (",
+            "  ma_phieu       TEXT NOT NULL PRIMARY KEY,",
+            "  ma_ncc         TEXT NOT NULL,",
+            "  ma_quan_tri    TEXT NOT NULL,",
+            "  ngay_nhap      TEXT NOT NULL,",
+            "  FOREIGN KEY (ma_ncc) REFERENCES nha_cung_cap (ma_ncc),",
+            "  FOREIGN KEY (ma_quan_tri) REFERENCES nguoi_dung (ma_nguoi_dung)",
             ")")},
-        {"CHI_TIET_PHIEU_NHAP", String.join("\n",
-            "CREATE TABLE chi_tiet_phieu_nhap (",
-            "  id             NUMBER GENERATED BY DEFAULT AS IDENTITY,",
-            "  ma_phieu       VARCHAR2(20 CHAR)  NOT NULL,",
-            "  ma_sp          VARCHAR2(20 CHAR)  NOT NULL,",
-            "  so_luong_nhap  NUMBER(10,0)       NOT NULL,",
-            "  gia_nhap       NUMBER(15,0)       NOT NULL,",
-            "  CONSTRAINT pk_ct_phieu_nhap PRIMARY KEY (id),",
-            "  CONSTRAINT ck_ctpn_so_luong CHECK (so_luong_nhap > 0),",
-            "  CONSTRAINT ck_ctpn_gia CHECK (gia_nhap > 0),",
-            "  CONSTRAINT fk_ctpn_pn FOREIGN KEY (ma_phieu) REFERENCES phieu_nhap (ma_phieu) ON DELETE CASCADE,",
-            "  CONSTRAINT fk_ctpn_sp FOREIGN KEY (ma_sp) REFERENCES san_pham (ma_sp)",
+        {"chi_tiet_phieu_nhap", String.join("\n",
+            "CREATE TABLE IF NOT EXISTS chi_tiet_phieu_nhap (",
+            "  id             INTEGER PRIMARY KEY AUTOINCREMENT,",
+            "  ma_phieu       TEXT NOT NULL,",
+            "  ma_sp          TEXT NOT NULL,",
+            "  so_luong_nhap  INTEGER NOT NULL CHECK (so_luong_nhap > 0),",
+            "  gia_nhap       REAL NOT NULL CHECK (gia_nhap > 0),",
+            "  FOREIGN KEY (ma_phieu) REFERENCES phieu_nhap (ma_phieu) ON DELETE CASCADE,",
+            "  FOREIGN KEY (ma_sp) REFERENCES san_pham (ma_sp)",
             ")")},
     };
 
-    /** Tạo các bảng còn thiếu (Oracle không có CREATE TABLE IF NOT EXISTS ở bản cũ nên kiểm tra bằng metadata). */
+    /** Tạo các bảng còn thiếu. */
     public static void taoBang() {
         try (Connection c = DBConnection.layKetNoi(); Statement st = c.createStatement()) {
             for (String[] t : DDL) {
-                if (!tonTai(c, t[0])) {
-                    st.executeUpdate(t[1]);
-                }
-            }
-            // CSDL đã tồn tại trước khi có cột ảnh: thêm cột mà không xóa dữ liệu.
-            try (ResultSet rs = c.getMetaData().getColumns(null, c.getSchema(), "SAN_PHAM", "ANH")) {
-                if (!rs.next()) st.executeUpdate("ALTER TABLE san_pham ADD anh VARCHAR2(500 CHAR)");
-            }
-            try (ResultSet rs = c.getMetaData().getColumns(null, c.getSchema(), "DON_HANG", "PHUONG_THUC_TT")) {
-                if (!rs.next()) st.executeUpdate("ALTER TABLE don_hang ADD phuong_thuc_tt VARCHAR2(20 CHAR) DEFAULT 'COD'");
-            }
-            try (ResultSet rs = c.getMetaData().getColumns(null, c.getSchema(), "DON_HANG", "TRANG_THAI_TT")) {
-                if (!rs.next()) st.executeUpdate("ALTER TABLE don_hang ADD trang_thai_tt VARCHAR2(25 CHAR) DEFAULT 'CHUA_THANH_TOAN'");
-            }
-            try (ResultSet rs = c.getMetaData().getColumns(null, c.getSchema(), "DON_HANG", "MA_GIAO_DICH")) {
-                if (!rs.next()) st.executeUpdate("ALTER TABLE don_hang ADD ma_giao_dich VARCHAR2(60 CHAR)");
+                st.executeUpdate(t[1]);
             }
         } catch (SQLException e) {
             throw new DataAccessException("Khong tao duoc bang: " + e.getMessage(), e);
@@ -126,18 +98,23 @@ public final class DatabaseInit {
     /** Xóa toàn bộ 7 bảng rồi tạo lại (dùng cho lệnh: java Main --reset-db). */
     public static void xoaVaTaoLai() {
         try (Connection c = DBConnection.layKetNoi(); Statement st = c.createStatement()) {
+            try { st.execute("PRAGMA foreign_keys = OFF;"); } catch (Exception ignored) {}
             for (int i = DDL.length - 1; i >= 0; i--) {
-                if (tonTai(c, DDL[i][0])) {
-                    st.executeUpdate("DROP TABLE " + DDL[i][0] + " CASCADE CONSTRAINTS");
+                try {
+                    st.executeUpdate("DROP TABLE IF EXISTS " + DDL[i][0]);
+                } catch (SQLException e) {
+                    // Dự phòng cho Oracle nếu URL là Oracle
+                    try { st.executeUpdate("DROP TABLE " + DDL[i][0] + " CASCADE CONSTRAINTS"); } catch (Exception ignored) {}
                 }
             }
+            try { st.execute("PRAGMA foreign_keys = ON;"); } catch (Exception ignored) {}
         } catch (SQLException e) {
             throw new DataAccessException("Khong xoa duoc bang: " + e.getMessage(), e);
         }
         taoBang();
     }
 
-    /** Cho biết trong 7 bảng của chương trình, bảng nào đã tồn tại (phục vụ kiểm tra kết nối). */
+    /** Cho biết trong 7 bảng của chương trình, bảng nào đã tồn tại. */
     public static String trangThaiBang() {
         StringBuilder sb = new StringBuilder();
         try (Connection c = DBConnection.layKetNoi()) {
@@ -155,8 +132,20 @@ public final class DatabaseInit {
     }
 
     private static boolean tonTai(Connection c, String tenBang) throws SQLException {
-        try (ResultSet rs = c.getMetaData().getTables(null, c.getSchema(), tenBang, new String[] {"TABLE"})) {
+        // Kiểm tra qua sqlite_master trước, nếu không được thì dùng DatabaseMetaData
+        try (Statement st = c.createStatement();
+             ResultSet rs = st.executeQuery("SELECT 1 FROM sqlite_master WHERE type='table' AND LOWER(name)=LOWER('" + tenBang + "')")) {
+            if (rs.next()) return true;
+        } catch (SQLException ignored) {}
+
+        try (ResultSet rs = c.getMetaData().getTables(null, null, tenBang.toUpperCase(), new String[] {"TABLE"})) {
+            if (rs.next()) return true;
+        } catch (SQLException ignored) {}
+
+        try (ResultSet rs = c.getMetaData().getTables(null, null, tenBang.toLowerCase(), new String[] {"TABLE"})) {
             return rs.next();
-        }
+        } catch (SQLException ignored) {}
+
+        return false;
     }
 }

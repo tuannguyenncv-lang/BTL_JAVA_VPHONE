@@ -43,12 +43,12 @@ public class CuaHang {
                 ch.napDuLieuMau();
                 System.out.println("(CSDL con trong: da nap du lieu mau)");
             }
-            System.out.println("Che do: Oracle - " + DBConnection.moTa());
+            System.out.println("Che do: CSDL (" + DBConnection.moTa() + ")");
             return ch;
         } catch (DataAccessException e) {
             System.out.println("[Canh bao] " + e.getMessage());
             System.out.println("-> Chuyen sang che do BO NHO (du lieu se mat khi tat chuong trinh).");
-            System.out.println("   Hay bat Oracle (OracleServiceFREE, TNSListener), chay sql/01_tao_user_oracle.sql roi chay lai de luu vao CSDL.");
+            System.out.println("   Kiem tra lai file db.properties hoac thu vien SQLite JDBC.");
             CuaHang ch = new CuaHang(false);
             ch.napDuLieuMau();
             return ch;

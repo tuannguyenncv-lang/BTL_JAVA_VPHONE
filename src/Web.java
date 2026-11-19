@@ -36,9 +36,16 @@ public class Web {
     }
 
     public static void main(String[] args) throws IOException {
-        int cong = args.length > 0 ? Integer.parseInt(args[0]) : 8080;
+        int cong = 8896;
+        String envPort = System.getenv("PORT");
+        if (envPort != null && !envPort.trim().isEmpty()) {
+            try { cong = Integer.parseInt(envPort.trim()); } catch (NumberFormatException ignored) {}
+        }
+        if (args.length > 0) {
+            try { cong = Integer.parseInt(args[0]); } catch (NumberFormatException ignored) {}
+        }
         CH = CuaHang.khoiTao();
-        HttpServer server = HttpServer.create(new InetSocketAddress("127.0.0.1", cong), 0);   // chỉ nhận kết nối từ máy này
+        HttpServer server = HttpServer.create(new InetSocketAddress("0.0.0.0", cong), 0);
         server.createContext("/api/", Web::api);
         server.createContext("/", Web::tinh);
         server.setExecutor(null);     // xử lý lần lượt từng yêu cầu: không cần đồng bộ hóa dữ liệu
@@ -46,9 +53,11 @@ public class Web {
         String url = "http://localhost:" + cong;
         System.out.println("VPHONE web dang chay tai " + url + "  (nhan Ctrl+C de dung)");
         try {
-            java.awt.Desktop.getDesktop().browse(URI.create(url));
+            if (!java.awt.GraphicsEnvironment.isHeadless()) {
+                java.awt.Desktop.getDesktop().browse(URI.create(url));
+            }
         } catch (Exception | Error e) {
-            System.out.println("Hay mo Chrome va go dia chi tren de su dung.");
+            System.out.println("Hay mo trinh duyet va go dia chi tren de su dung.");
         }
     }
 
@@ -132,8 +141,8 @@ public class Web {
 
         if (goc.equals("info") && get) {
             Map<String, Object> m = new LinkedHashMap<>();
-            m.put("cheDo", CH.isDungCSDL() ? "Oracle" : "Bộ nhớ");
-            m.put("csdl", CH.isDungCSDL() ? DBConnection.moTa() : "Dữ liệu chỉ lưu trong bộ nhớ (chưa kết nối Oracle)");
+            m.put("cheDo", CH.isDungCSDL() ? "CSDL (SQLite)" : "Bộ nhớ");
+            m.put("csdl", CH.isDungCSDL() ? DBConnection.moTa() : "Dữ liệu chỉ lưu trong bộ nhớ");
             return m;
         }
         if (goc.equals("login") && post) {
