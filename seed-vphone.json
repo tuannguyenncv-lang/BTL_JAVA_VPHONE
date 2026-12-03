@@ -1,0 +1,630 @@
+{
+  "hero": {
+    "eyebrow": "VPhone Flagship Boutique · Bộ Sưu Tập 2026",
+    "title": "VPHONE — Định Chuẩn Trải Nghiệm Flagship",
+    "subtitle": "Tuyển chọn những tuyệt tác di động chính hãng nguyên seal. Cam kết nguồn gốc minh bạch, bảo hành VIP 1 đổi 1 trong 12 tháng và giao hỏa tốc 2 giờ tại nội thành.",
+    "primaryCtaText": "Khám Phá Bộ Sưu Tập",
+    "secondaryCtaText": "Đặt Lịch Trải Nghiệm",
+    "image": "/assets/images/hero_flagship_showcase_1794800168024.jpg",
+    "highlights": [
+      "Chính hãng nguyên seal 100%",
+      "Bảo hành VIP 1 đổi 1",
+      "Thu cũ đổi mới trợ giá 3.000.000đ"
+    ],
+    "isVisible": true
+  },
+  "videoShowcase": {
+    "sectionIndex": "01",
+    "title": "Trải Nghiệm Thực Tế — Trên Tay Flagship Titanium 2026",
+    "subtitle": "Cận cảnh quy trình mở hộp nguyên seal, đánh giá độ hoàn thiện khung viền Titanium và hệ thống camera tiềm vọng thế hệ mới tại phòng studio VPhone.",
+    "videoUrl": "https://www.youtube.com/watch?v=xqyUdNxWazA",
+    "thumbnailImage": "/assets/images/editorial_flagship_journal_1794800171293.jpg",
+    "duration": "04:18",
+    "isVisible": true
+  },
+  "brands": [
+    {
+      "id": "brand-iphone",
+      "name": "Apple iPhone",
+      "subtitle": "iPhone 17 Series / Pro Max",
+      "categoryKey": "iphone",
+      "image": "/assets/images/product_iphone_titanium_1794800168385.jpg",
+      "isVisible": true
+    },
+    {
+      "id": "brand-samsung",
+      "name": "Samsung Galaxy",
+      "subtitle": "S26 Ultra / Z Fold 7",
+      "categoryKey": "samsung",
+      "image": "/assets/images/product_galaxy_ultra_1794800168724.jpg",
+      "isVisible": true
+    },
+    {
+      "id": "brand-android",
+      "name": "Flagship Android",
+      "subtitle": "Xiaomi / OPPO Find / Vivo",
+      "categoryKey": "android",
+      "image": "/assets/images/product_android_leica_1794800169600.jpg",
+      "isVisible": true
+    },
+    {
+      "id": "brand-accessories",
+      "name": "Phụ kiện Chính Hãng",
+      "subtitle": "Sạc nhanh, Ốp lưng da, Tai nghe",
+      "categoryKey": "accessories",
+      "image": "/assets/images/product_gan_charger_1794800169757.jpg",
+      "isVisible": true
+    }
+  ],
+  "products": [
+    {
+      "id": "prod-iphone-17-pro-max",
+      "name": "iPhone 17 Pro Max 256GB",
+      "brand": "Apple",
+      "category": "iphone",
+      "price": 34990000,
+      "originalPrice": 36490000,
+      "statusNote": "Mới ra mắt",
+      "image": "/assets/images/product_iphone_titanium_1794800168385.jpg",
+      "storages": [
+        "256GB",
+        "512GB",
+        "1TB"
+      ],
+      "colors": [
+        {
+          "name": "Titan Sa Mạc",
+          "hex": "#C2A88B"
+        },
+        {
+          "name": "Titan Tự Nhiên",
+          "hex": "#A5A29C"
+        },
+        {
+          "name": "Titan Đen",
+          "hex": "#232321"
+        }
+      ],
+      "description": "Khung viền Titanium chuẩn hàng không vũ trụ, chip A19 Pro tiến trình 2nm cùng hệ thống 3 camera 48MP quay Log ProRes 4K 120fps. Hàng chính hãng VN/A nguyên seal.",
+      "specs": [
+        {
+          "label": "Màn hình",
+          "value": "6.9\" Super Retina XDR 120Hz"
+        },
+        {
+          "label": "Vi xử lý",
+          "value": "Apple A19 Pro 6 nhân"
+        },
+        {
+          "label": "Camera",
+          "value": "Triple 48MP Fusion + 5x Tele"
+        },
+        {
+          "label": "Bảo hành",
+          "value": "12 tháng chính hãng + VIP 1 đổi 1"
+        }
+      ],
+      "inStock": true,
+      "isVisible": true
+    },
+    {
+      "id": "prod-iphone-17-pro",
+      "name": "iPhone 17 Pro 128GB",
+      "brand": "Apple",
+      "category": "iphone",
+      "price": 28990000,
+      "originalPrice": 30490000,
+      "statusNote": "Trả góp 0%",
+      "image": "/assets/images/hero_flagship_showcase_1794800168024.jpg",
+      "storages": [
+        "128GB",
+        "256GB",
+        "512GB"
+      ],
+      "colors": [
+        {
+          "name": "Titan Tự Nhiên",
+          "hex": "#A5A29C"
+        },
+        {
+          "name": "Titan Trắng",
+          "hex": "#E9E6DF"
+        },
+        {
+          "name": "Titan Đen",
+          "hex": "#232321"
+        }
+      ],
+      "description": "Kích thước gọn gàng 6.3 inch cân bằng hoàn hảo cho tác vụ chuyên nghiệp một tay, tích hợp Camera Control và viên pin tối ưu cho cả ngày làm việc cường độ cao.",
+      "specs": [
+        {
+          "label": "Màn hình",
+          "value": "6.3\" LTPO OLED ProMotion"
+        },
+        {
+          "label": "Vi xử lý",
+          "value": "Apple A19 Pro"
+        },
+        {
+          "label": "Khung vỏ",
+          "value": "Titanium Grade 5"
+        },
+        {
+          "label": "Kết nối",
+          "value": "USB-C 10Gbps · Wi-Fi 7"
+        }
+      ],
+      "inStock": true,
+      "isVisible": true
+    },
+    {
+      "id": "prod-galaxy-s26-ultra",
+      "name": "Samsung Galaxy S26 Ultra 512GB",
+      "brand": "Samsung",
+      "category": "samsung",
+      "price": 33490000,
+      "originalPrice": 35990000,
+      "statusNote": "Mới ra mắt",
+      "image": "/assets/images/product_galaxy_ultra_1794800168724.jpg",
+      "storages": [
+        "256GB",
+        "512GB",
+        "1TB"
+      ],
+      "colors": [
+        {
+          "name": "Titan Đen Huyền",
+          "hex": "#20201E"
+        },
+        {
+          "name": "Titan Xám Bạc",
+          "hex": "#8F8E89"
+        },
+        {
+          "name": "Titan Xanh Thẩm",
+          "hex": "#2E3B4E"
+        }
+      ],
+      "description": "Bút S-Pen tích hợp độ trễ 2.8ms, kính Gorilla Armor chống chói thế hệ mới và cụm camera 200MP zoom quang học chuẩn studio di động.",
+      "specs": [
+        {
+          "label": "Màn hình",
+          "value": "6.85\" Dynamic AMOLED 2X QHD+"
+        },
+        {
+          "label": "Vi xử lý",
+          "value": "Snapdragon 8 Elite Gen 2"
+        },
+        {
+          "label": "Camera",
+          "value": "200MP + 50MP Periscope 5x"
+        },
+        {
+          "label": "Pin & Sạc",
+          "value": "5.500mAh · Sạc nhanh 65W"
+        }
+      ],
+      "inStock": true,
+      "isVisible": true
+    },
+    {
+      "id": "prod-galaxy-z-fold-7",
+      "name": "Samsung Galaxy Z Fold 7",
+      "brand": "Samsung",
+      "category": "samsung",
+      "price": 41990000,
+      "originalPrice": 44990000,
+      "statusNote": "Sẵn hàng",
+      "image": "/assets/images/product_galaxy_fold_1794800168759.jpg",
+      "storages": [
+        "256GB",
+        "512GB",
+        "1TB"
+      ],
+      "colors": [
+        {
+          "name": "Bạc Titanium",
+          "hex": "#B9B7B1"
+        },
+        {
+          "name": "Đen Carbon",
+          "hex": "#1C1C1B"
+        }
+      ],
+      "description": "Thiết kế bản lề Armor Flex siêu mỏng chỉ 8.9mm khi gập, màn hình chính 8.0 inch không nếp gấp tối ưu cho đa nhiệm doanh nhân.",
+      "specs": [
+        {
+          "label": "Màn hình chính",
+          "value": "8.0\" QXGA+ 120Hz"
+        },
+        {
+          "label": "Màn hình phụ",
+          "value": "6.5\" Dynamic AMOLED 2X"
+        },
+        {
+          "label": "Độ mỏng",
+          "value": "4.2mm khi mở · 8.9mm khi gập"
+        },
+        {
+          "label": "Kháng nước",
+          "value": "Chuẩn IP48"
+        }
+      ],
+      "inStock": true,
+      "isVisible": true
+    },
+    {
+      "id": "prod-xiaomi-15-ultra",
+      "name": "Xiaomi 15 Ultra Leica Edition",
+      "brand": "Xiaomi",
+      "category": "android",
+      "price": 26990000,
+      "originalPrice": 28990000,
+      "statusNote": "Sẵn hàng",
+      "image": "/assets/images/product_android_leica_1794800169600.jpg",
+      "storages": [
+        "512GB",
+        "1TB"
+      ],
+      "colors": [
+        {
+          "name": "Đen Da Leica",
+          "hex": "#1E1E1C"
+        },
+        {
+          "name": "Bạc Cổ Điển",
+          "hex": "#C7C3BA"
+        }
+      ],
+      "description": "Cảm biến chính 1-inch thế hệ thứ 2 hợp tác cùng Leica Summilux, ống kính tele 200MP cho chất ảnh giàu chiều sâu nghệ thuật như máy ảnh rangefinder.",
+      "specs": [
+        {
+          "label": "Ống kính",
+          "value": "Leica Summilux f/1.63 · 1-inch"
+        },
+        {
+          "label": "Telephoto",
+          "value": "200MP Periscope APO 100mm"
+        },
+        {
+          "label": "Pin Silicon",
+          "value": "6.000mAh · Sạc 90W"
+        },
+        {
+          "label": "Chất liệu",
+          "value": "Da thực vật & Khung nhôm CNC"
+        }
+      ],
+      "inStock": true,
+      "isVisible": true
+    },
+    {
+      "id": "prod-oppo-find-x8-pro",
+      "name": "OPPO Find X8 Pro",
+      "brand": "OPPO",
+      "category": "android",
+      "price": 22990000,
+      "statusNote": "Trả góp 0%",
+      "image": "/assets/images/editorial_flagship_journal_1794800171293.jpg",
+      "storages": [
+        "256GB",
+        "512GB"
+      ],
+      "colors": [
+        {
+          "name": "Đen Thiên Thạch",
+          "hex": "#282826"
+        },
+        {
+          "name": "Trắng Ngọc Trai",
+          "hex": "#EFECE6"
+        }
+      ],
+      "description": "Hệ thống camera kép tiềm vọng đồng tinh chỉnh bởi Hasselblad, nút chụp nhanh cảm ứng lực và màn hình cong nhẹ bốn cạnh siêu mượt.",
+      "specs": [
+        {
+          "label": "Camera",
+          "value": "Hasselblad Dual Periscope 50MP"
+        },
+        {
+          "label": "Màn hình",
+          "value": "6.78\" LTPO AMOLED 4500 nits"
+        },
+        {
+          "label": "Vi xử lý",
+          "value": "Dimensity 9400"
+        },
+        {
+          "label": "Pin",
+          "value": "5.910mAh Silicon-Carbon"
+        }
+      ],
+      "inStock": true,
+      "isVisible": true
+    },
+    {
+      "id": "prod-gan-65w-magsafe",
+      "name": "Bộ Sạc Nhanh MagSafe / GaN 65W Chính Hãng",
+      "brand": "VPhone Studio",
+      "category": "accessories",
+      "price": 1290000,
+      "originalPrice": 1590000,
+      "statusNote": "Sẵn hàng",
+      "image": "/assets/images/product_gan_charger_1794800169757.jpg",
+      "storages": [
+        "65W",
+        "100W"
+      ],
+      "colors": [
+        {
+          "name": "Xám Titan",
+          "hex": "#52514E"
+        },
+        {
+          "name": "Đen Nhám",
+          "hex": "#1A1A18"
+        }
+      ],
+      "description": "Combo củ sạc GaN 65W hai cổng USB-C chuẩn PD 3.1 kèm đế sạc từ tính nhôm nguyên khối và cáp dù bện cao cấp, bảo vệ tuổi thọ pin.",
+      "specs": [
+        {
+          "label": "Công suất",
+          "value": "65W PD 3.1 + MagSafe 25W"
+        },
+        {
+          "label": "Công nghệ",
+          "value": "GaN Pro tản nhiệt chủ động"
+        },
+        {
+          "label": "Vật liệu",
+          "value": "Nhôm Anodized & Cáp Kevlar"
+        },
+        {
+          "label": "Bảo hành",
+          "value": "24 tháng 1 đổi 1"
+        }
+      ],
+      "inStock": true,
+      "isVisible": true
+    },
+    {
+      "id": "prod-anc-earbuds-flagship",
+      "name": "Tai Nghe Không Dây Flagship ANC",
+      "brand": "VPhone Audio",
+      "category": "accessories",
+      "price": 4990000,
+      "originalPrice": 5490000,
+      "statusNote": "Mới ra mắt",
+      "image": "/assets/images/product_anc_earbuds_1794800170549.jpg",
+      "storages": [
+        "Tiêu chuẩn"
+      ],
+      "colors": [
+        {
+          "name": "Obsidian Matte",
+          "hex": "#1F1F1D"
+        },
+        {
+          "name": "Bạc Xước",
+          "hex": "#A4A29D"
+        }
+      ],
+      "description": "Chống ồn chủ động thích ứng 52dB, driver đồng trục kép hỗ trợ LDAC Lossless 24-bit/96kHz trong hộp sạc kim loại phay xước sang trọng.",
+      "specs": [
+        {
+          "label": "Chống ồn",
+          "value": "Hybrid ANC 52dB thích ứng"
+        },
+        {
+          "label": "Âm thanh",
+          "value": "Hi-Res Wireless LDAC / AAC"
+        },
+        {
+          "label": "Thời lượng pin",
+          "value": "38 giờ cùng hộp sạc"
+        },
+        {
+          "label": "Kháng bụi nước",
+          "value": "IP55"
+        }
+      ],
+      "inStock": true,
+      "isVisible": true
+    }
+  ],
+  "articles": [
+    {
+      "id": "art-periscope-2026",
+      "title": "So sánh camera periscope trên thế hệ Flagship 2026",
+      "category": "Nhiếp ảnh Di động",
+      "readTime": "6 phút đọc",
+      "publishedAt": "12/11/2026",
+      "author": "Minh Khôi · Biên tập viên VPhone",
+      "excerpt": "Phân tích chuyên sâu về khả năng xử lý ánh sáng yếu, độ nổi khối và chất màu từ ống kính tiềm vọng của iPhone 17 Pro Max, Galaxy S26 Ultra và Xiaomi 15 Ultra.",
+      "content": [
+        "Năm 2026 đánh dấu bước chuyển mình lớn nhất của nhiếp ảnh di động khi các ống kính tiềm vọng không còn chạy đua thông số zoom kỹ thuật số mà tập trung tuyệt đối vào kích thước cảm biến và khẩu độ quang học.",
+        "Trong điều kiện ánh sáng phức tạp tại studio lẫn ngoại cảnh ban đêm, cảm biến 1-inch kết hợp lớp phủ thấu kính chống phản xạ trên thế hệ mới giúp giữ nguyên chi tiết vùng tối mà không làm bệt màu da.",
+        "iPhone 17 Pro Max nổi bật với tính nhất quán màu sắc giữa ba tiêu cự và khả năng quay ProRes Log mượt mà. Trong khi đó, Galaxy S26 Ultra chiếm ưu thế về độ sắc nét ở tiêu cự 5x–10x, còn Xiaomi 15 Ultra mang lại chất ảnh tương phản đậm chất Leica."
+      ],
+      "image": "/assets/images/editorial_flagship_journal_1794800171293.jpg",
+      "isVisible": true
+    },
+    {
+      "id": "art-battery-longevity",
+      "title": "Bí quyết bảo vệ tuổi thọ pin điện thoại cao cấp",
+      "category": "Kỹ thuật & Bảo dưỡng",
+      "readTime": "4 phút đọc",
+      "publishedAt": "08/11/2026",
+      "author": "Hoàng Nam · Kỹ sư phần cứng VPhone",
+      "excerpt": "Những thói quen sạc chuẩn xác và vai trò của bộ sạc GaN ổn định dòng điện giúp viên pin flagship duy trì trên 92% dung lượng sau 2 năm sử dụng.",
+      "content": [
+        "Nhiệt độ là yếu tố ảnh hưởng trực tiếp nhất đến tuổi thọ hóa học của pin Lithium-Ion và Silicon-Carbon hiện đại. Việc vừa sạc công suất cao vừa xử lý tác vụ nặng khiến nhiệt độ lõi vượt quá 42°C và làm suy giảm chu kỳ sạc.",
+        "Thiết lập giới hạn sạc 85%–90% cho nhu cầu văn phòng hàng ngày và sử dụng củ sạc đạt chuẩn USB-PD PPS / MagSafe chính hãng giúp điện áp đầu vào luôn ổn định ở mức an toàn.",
+        "Tại VPhone, toàn bộ phụ kiện sạc GaN đều được kiểm định nhiệt độ và dòng rò định kỳ nhằm bảo vệ tối đa bo mạch nguồn trên thiết bị flagship của khách hàng."
+      ],
+      "image": "/assets/images/product_gan_charger_1794800169757.jpg",
+      "isVisible": true
+    },
+    {
+      "id": "art-top-accessories",
+      "title": "Top 5 phụ kiện xứng tầm cho người dùng chuyên nghiệp",
+      "category": "Phụ kiện Tinh tuyển",
+      "readTime": "5 phút đọc",
+      "publishedAt": "03/11/2026",
+      "author": "Thảo Vy · Giám tuyển Sản phẩm",
+      "excerpt": "Từ bộ sạc GaN 65W bỏ túi đến tai nghe chống ồn Hi-Res và ốp lưng da tối giản — bộ trang bị hoàn thiện trải nghiệm di động hàng ngày.",
+      "content": [
+        "Một chiếc smartphone flagship xứng đáng đi kèm hệ sinh thái phụ kiện có cùng ngôn ngữ thiết kế tối giản và độ hoàn thiện cao cấp.",
+        "Đứng đầu danh sách là bộ sạc GaN 65W kết hợp đế sạc từ tính nhôm nguyên khối — thay thế hoàn toàn nhiều dây cáp rườm rà trên bàn làm việc hay khi công tác.",
+        "Kế đến là tai nghe không dây chống ồn chủ động chuẩn LDAC giúp tái tạo không gian tĩnh lặng tuyệt đối trên mọi chuyến bay, cùng kính cường lực chống phản xạ bảo vệ màn hình ProMotion nguyên bản."
+      ],
+      "image": "/assets/images/product_anc_earbuds_1794800170549.jpg",
+      "isVisible": true
+    }
+  ],
+  "orders": [
+    {
+      "id": "ord-seed-1001",
+      "orderCode": "VP-1001",
+      "customerName": "Trần Gia Bảo",
+      "customerPhone": "0908456789",
+      "customerAddress": "45 Nguyễn Huệ, Phường Bến Nghé, Quận 1, TP.HCM",
+      "paymentMethod": "Chuyển khoản",
+      "note": "Giao giờ hành chính, giữ nguyên seal.",
+      "items": [
+        {
+          "key": "prod-iphone-17-pro-max__256GB__Titan Sa Mạc",
+          "productId": "prod-iphone-17-pro-max",
+          "name": "iPhone 17 Pro Max 256GB",
+          "brand": "Apple",
+          "image": "/assets/images/product_iphone_titanium_1794800168385.jpg",
+          "storage": "256GB",
+          "colorName": "Titan Sa Mạc",
+          "colorHex": "#C2A88B",
+          "unitPrice": 34990000,
+          "quantity": 1
+        }
+      ],
+      "subtotal": 34990000,
+      "shippingFee": 0,
+      "totalAmount": 34990000,
+      "status": "Đang giao 2H",
+      "createdAt": "2026-11-15T09:20:00.000Z"
+    },
+    {
+      "id": "ord-seed-1002",
+      "orderCode": "VP-1002",
+      "customerName": "Lê Ngọc Minh",
+      "customerPhone": "0912345888",
+      "customerAddress": "18 Lý Thường Kiệt, Hoàn Kiếm, Hà Nội",
+      "paymentMethod": "COD",
+      "items": [
+        {
+          "key": "prod-galaxy-s26-ultra__512GB__Titan Đen Huyền",
+          "productId": "prod-galaxy-s26-ultra",
+          "name": "Samsung Galaxy S26 Ultra 512GB",
+          "brand": "Samsung",
+          "image": "/assets/images/product_galaxy_ultra_1794800168724.jpg",
+          "storage": "512GB",
+          "colorName": "Titan Đen Huyền",
+          "colorHex": "#20201E",
+          "unitPrice": 33490000,
+          "quantity": 1
+        },
+        {
+          "key": "prod-gan-65w-magsafe__65W__Đen Nhám",
+          "productId": "prod-gan-65w-magsafe",
+          "name": "Bộ Sạc Nhanh MagSafe / GaN 65W Chính Hãng",
+          "brand": "VPhone Studio",
+          "image": "/assets/images/product_gan_charger_1794800169757.jpg",
+          "storage": "65W",
+          "colorName": "Đen Nhám",
+          "colorHex": "#1A1A18",
+          "unitPrice": 1290000,
+          "quantity": 1
+        }
+      ],
+      "subtotal": 34780000,
+      "shippingFee": 0,
+      "totalAmount": 34780000,
+      "status": "Chờ xác nhận",
+      "createdAt": "2026-11-15T14:45:00.000Z"
+    }
+  ],
+  "appointments": [
+    {
+      "id": "apt-seed-01",
+      "customerName": "Phạm Hoàng Long",
+      "customerPhone": "0987654321",
+      "showroom": "VPhone Flagship — Quận 1, TP.HCM",
+      "productInterest": "Samsung Galaxy Z Fold 7",
+      "date": "2026-11-18",
+      "timeSlot": "14:00 – 15:00",
+      "note": "Muốn trải nghiệm thực tế bản Bạc Titanium và tư vấn thu cũ đổi mới.",
+      "status": "Đã đặt lịch",
+      "createdAt": "2026-11-15T08:15:00.000Z"
+    }
+  ],
+  "storeInfo": {
+    "brandName": "VPHONE",
+    "philosophy": "VPhone theo đuổi triết lý kinh doanh minh bạch tuyệt đối: 100% sản phẩm chính hãng nguyên seal, nguồn gốc rõ ràng và dịch vụ chăm sóc khách hàng chuẩn mực 5 sao từ khoảnh khắc trải nghiệm đầu tiên.",
+    "showrooms": [
+      {
+        "name": "VPhone Flagship — Quận 1, TP.HCM",
+        "address": "88 Đồng Khởi, Phường Bến Nghé, Quận 1, TP.HCM",
+        "phone": "1800 6868 (Nhánh 1)"
+      },
+      {
+        "name": "VPhone Boutique — Hoàn Kiếm, Hà Nội",
+        "address": "26 Tràng Tiền, Quận Hoàn Kiếm, Hà Nội",
+        "phone": "1800 6868 (Nhánh 2)"
+      }
+    ],
+    "hours": "08:30 – 21:30 (Tất cả các ngày trong tuần)",
+    "hotline": "1800 6868",
+    "zaloLabel": "Zalo Official VPhone VIP",
+    "email": "concierge@vphone.vn",
+    "policies": [
+      {
+        "id": "pol-warranty",
+        "title": "Chính sách bảo hành 1 đổi 1",
+        "summary": "Đặc quyền bảo hành VIP 12 tháng tại toàn hệ thống VPhone.",
+        "details": [
+          "Đổi mới ngay sản phẩm tương đương nguyên seal trong 30 ngày đầu nếu phát sinh lỗi phần cứng từ nhà sản xuất.",
+          "Hỗ trợ máy flagship dùng tạm tương đương trong suốt thời gian xử lý bảo hành tại trung tâm ủy quyền.",
+          "Miễn phí vệ sinh, kiểm tra pin và cân chỉnh phụ kiện trọn đời sản phẩm."
+        ]
+      },
+      {
+        "id": "pol-tradein",
+        "title": "Thu cũ đổi mới (Trade-in)",
+        "summary": "Định giá minh bạch trong 5 phút, trợ giá lên đời tới 3.000.000đ.",
+        "details": [
+          "Chấp nhận thu đổi các dòng iPhone, Samsung Galaxy S/Z và Android Flagship.",
+          "Quy trình kiểm tra công khai 5 bước ngay tại showroom hoặc tại nhà, không ép giá.",
+          "Hỗ trợ sao lưu và chuyển toàn bộ dữ liệu an toàn trước khi bàn giao máy cũ."
+        ]
+      },
+      {
+        "id": "pol-installment",
+        "title": "Trả góp 0% lãi suất",
+        "summary": "Kỳ hạn linh hoạt 6 – 12 tháng qua thẻ tín dụng hoặc duyệt hồ sơ nhanh.",
+        "details": [
+          "Áp dụng cho toàn bộ điện thoại flagship và phụ kiện từ 3.000.000đ trở lên.",
+          "Không phí chuyển đổi ẩn, duyệt hồ sơ trực tuyến trong 15 phút.",
+          "Hỗ trợ thanh toán kết hợp thu cũ đổi mới và phần chênh lệch trả góp 0%."
+        ]
+      },
+      {
+        "id": "pol-shipping",
+        "title": "Vận chuyển hỏa tốc 2H",
+        "summary": "Giao hàng chuyên biệt bởi nhân viên kỹ thuật VPhone.",
+        "details": [
+          "Miễn phí giao hỏa tốc trong vòng 2 giờ tại nội thành TP.HCM và Hà Nội cho đơn từ 2.000.000đ.",
+          "Khách hàng được kiểm tra số serial, tình trạng nguyên seal trước khi kích hoạt bảo hành và thanh toán.",
+          "Giao hàng toàn quốc bảo hiểm 100% giá trị đơn hàng trong 24–48 giờ."
+        ]
+      }
+    ]
+  }
+}

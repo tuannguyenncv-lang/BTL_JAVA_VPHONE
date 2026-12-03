@@ -77,15 +77,28 @@ ls -lh "${BUILD_DIR}"
 
 # 3. (Tùy chọn) Deploy trực tiếp lên server nếu có cờ --deploy
 if [ "${DO_DEPLOY}" = true ]; then
-  echo -e "\n${YELLOW}[3/3] Đang upload các file lên máy chủ ${REMOTE_HOST}:${REMOTE_PORT}...${NC}"
+  echo -e "\n${YELLOW}[3/3] Đang kết nối SSH tới ${REMOTE_USER}@${REMOTE_HOST}:${REMOTE_PORT} (chỉ cần nhập mật khẩu 1 lần)...${NC}"
 
-  ssh -p "${REMOTE_PORT}" "${REMOTE_USER}@${REMOTE_HOST}" "mkdir -p ${REMOTE_DEST}"
+  CONTROL_SOCKET="/tmp/ssh_mux_vphone_$$"
+  SSH_OPTS=(-o ControlMaster=auto -o ControlPath="${CONTROL_SOCKET}" -o ControlPersist=300)
 
-  scp -P "${REMOTE_PORT}" -r "${BUILD_DIR}"/* "${REMOTE_USER}@${REMOTE_HOST}:${REMOTE_DEST}/"
+  cleanup_ssh() {
+    ssh -S "${CONTROL_SOCKET}" -O exit -p "${REMOTE_PORT}" "${REMOTE_USER}@${REMOTE_HOST}" >/dev/null 2>&1 || true
+    rm -f "${CONTROL_SOCKET}"
+  }
+  trap cleanup_ssh EXIT
+
+  # Bước 1: Mở phiên SSH Master và tạo thư mục đích (chỉ hỏi mật khẩu duy nhất tại bước này)
+  ssh "${SSH_OPTS[@]}" -p "${REMOTE_PORT}" "${REMOTE_USER}@${REMOTE_HOST}" "mkdir -p ${REMOTE_DEST}"
+
+  # Bước 2: Upload toàn bộ file qua kết nối SSH đã xác thực (không hỏi lại mật khẩu)
+  echo -e "${YELLOW}Đang upload các file triển khai lên ${REMOTE_DEST}/...${NC}"
+  scp "${SSH_OPTS[@]}" -P "${REMOTE_PORT}" -r "${BUILD_DIR}"/* "${REMOTE_USER}@${REMOTE_HOST}:${REMOTE_DEST}/"
   echo -e "${GREEN}✓ Đã upload xong toàn bộ file lên ${REMOTE_DEST}/${NC}"
 
-  echo -e "\n${YELLOW}Đang SSH vào server để khởi chạy container...${NC}"
-  ssh -p "${REMOTE_PORT}" "${REMOTE_USER}@${REMOTE_HOST}" bash -s << EOF
+  # Bước 3: Khởi chạy container trên server qua cùng phiên SSH (không hỏi lại mật khẩu)
+  echo -e "\n${YELLOW}Đang khởi chạy dịch vụ trên server...${NC}"
+  ssh "${SSH_OPTS[@]}" -p "${REMOTE_PORT}" "${REMOTE_USER}@${REMOTE_HOST}" bash -s << EOF
 set -e
 cd ${REMOTE_DEST}
 chmod +x run-on-server.sh

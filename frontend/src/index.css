@@ -1,52 +1,50 @@
 @import "tailwindcss";
-@custom-variant dark (&:is(.dark, .dark *));
-
-@theme {
-  --font-display: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
-  --font-sans: "DM Sans", ui-sans-serif, system-ui, sans-serif;
-  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
-}
 
 @layer base {
-  html {
-    font-family: var(--font-sans);
-    -webkit-font-smoothing: antialiased;
-    -moz-osx-font-smoothing: grayscale;
+  :root {
+    --vphone-crimson: #9e1b1e;
+    --vphone-crimson-hover: #7a1215;
+    --vphone-bg: #f9f8f6;
+    --vphone-surface: #f2efe9;
+    --vphone-card: #ffffff;
+    --vphone-ink: #1a1a18;
+    --vphone-muted: #666560;
+    --vphone-border: #e5e2dc;
   }
 
-  h1, h2, h3, h4 {
-    font-family: var(--font-display);
+  html {
+    font-family: 'Montserrat', Arial, sans-serif;
+    background-color: #f9f8f6;
+    color: #1a1a18;
   }
+
+  body {
+    font-family: 'Montserrat', Arial, sans-serif;
+    overflow-x: clip;
+  }
+}
+
+html.lenis,
+html.lenis body {
+  height: auto;
+}
+
+.lenis.lenis-smooth {
+  scroll-behavior: auto !important;
+}
+
+.lenis.lenis-smooth [data-lenis-prevent] {
+  overscroll-behavior: contain;
+}
+
+.lenis.lenis-stopped {
+  overflow: clip;
 }
 
 .tabular-nums {
   font-variant-numeric: tabular-nums;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
-  }
-}
-
-@media print {
-  body {
-    background: #ffffff !important;
-    color: #000000 !important;
-  }
-  .no-print {
-    display: none !important;
-  }
-  .print-invoice-root {
-    position: static !important;
-    inset: auto !important;
-    background: #ffffff !important;
-    padding: 0 !important;
-    box-shadow: none !important;
-    border: none !important;
-    max-height: none !important;
-    overflow: visible !important;
-  }
+.text-balance {
+  text-wrap: balance;
 }

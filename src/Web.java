@@ -45,8 +45,14 @@ public class Web {
             try { cong = Integer.parseInt(args[0]); } catch (NumberFormatException ignored) {}
         }
         CH = CuaHang.khoiTao();
+        try {
+            com.vphone.config.DatabaseConfig.initDatabase();
+        } catch (Exception e) {
+            System.out.println("[Canh bao] Khong the khoi tao CSDL CMS: " + e.getMessage());
+        }
         HttpServer server = HttpServer.create(new InetSocketAddress("0.0.0.0", cong), 0);
-        server.createContext("/api/", Web::api);
+        server.createContext("/api/", Web::dieuPhoiApi);
+        server.createContext("/uploads/", new com.vphone.server.StaticUploadsHandler());
         server.createContext("/", Web::tinh);
         server.setExecutor(null);     // xử lý lần lượt từng yêu cầu: không cần đồng bộ hóa dữ liệu
         server.start();
@@ -61,17 +67,50 @@ public class Web {
         }
     }
 
+    private static final com.vphone.server.VPhoneServer.ApiDispatcher CMS_API = new com.vphone.server.VPhoneServer.ApiDispatcher();
+
+    private static void dieuPhoiApi(HttpExchange ex) throws IOException {
+        String path = ex.getRequestURI().getPath();
+        if (laRouteCms(path)) {
+            CMS_API.handle(ex);
+        } else {
+            api(ex);
+        }
+    }
+
+    private static boolean laRouteCms(String path) {
+        return path.startsWith("/api/auth/")
+            || path.equals("/api/public-storefront")
+            || path.equals("/api/overview")
+            || path.startsWith("/api/products")
+            || path.startsWith("/api/brands")
+            || path.startsWith("/api/articles")
+            || path.startsWith("/api/orders")
+            || path.startsWith("/api/payments/")
+            || path.startsWith("/api/appointments")
+            || path.equals("/api/appearance")
+            || path.equals("/api/settings")
+            || path.startsWith("/api/media/")
+            || path.equals("/api/health");
+    }
+
     // ================================================================ tệp tĩnh (HTML, CSS, JS)
     private static void tinh(HttpExchange ex) throws IOException {
         String duongDan = ex.getRequestURI().getPath();
         if (duongDan.equals("/")) duongDan = "/index.html";
         Path f = THU_MUC_WEB.resolve(duongDan.substring(1)).normalize();
         if (!f.startsWith(THU_MUC_WEB) || !Files.isRegularFile(f)) {
-            byte[] b = "404 - Khong tim thay".getBytes(StandardCharsets.UTF_8);
-            ex.getResponseHeaders().set("Content-Type", "text/plain; charset=utf-8");
-            ex.sendResponseHeaders(404, b.length);
-            try (OutputStream os = ex.getResponseBody()) { os.write(b); }
-            return;
+            // SPA fallback: nếu đường dẫn không trỏ tới file tĩnh có sẵn (ví dụ route client /admin, /admin/login...), phục vụ index.html
+            Path indexHtml = THU_MUC_WEB.resolve("index.html");
+            if (Files.isRegularFile(indexHtml) && !duongDan.contains(".")) {
+                f = indexHtml;
+            } else {
+                byte[] b = "404 - Khong tim thay".getBytes(StandardCharsets.UTF_8);
+                ex.getResponseHeaders().set("Content-Type", "text/plain; charset=utf-8");
+                ex.sendResponseHeaders(404, b.length);
+                try (OutputStream os = ex.getResponseBody()) { os.write(b); }
+                return;
+            }
         }
         String ten = f.getFileName().toString().toLowerCase();
         String loai = ten.endsWith(".html") ? "text/html; charset=utf-8"
@@ -90,6 +129,10 @@ public class Web {
         byte[] b = Files.readAllBytes(f);
         ex.getResponseHeaders().set("Content-Type", loai);
         ex.getResponseHeaders().set("Cache-Control", "no-cache");
+        if ("HEAD".equalsIgnoreCase(ex.getRequestMethod())) {
+            ex.sendResponseHeaders(200, -1);
+            return;
+        }
         ex.sendResponseHeaders(200, b.length);
         try (OutputStream os = ex.getResponseBody()) { os.write(b); }
     }
