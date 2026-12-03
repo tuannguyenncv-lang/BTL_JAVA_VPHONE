@@ -1,1 +1,20 @@
-out/
+# Environment
+.env
+.env.local
+
+# Java build outputs
+api/out/
+legacy/**/out/
+
+# Node / Vite
+client/node_modules/
+client/dist/
+
+# Runtime SQLite WAL files
+data/*.db-shm
+data/*.db-wal
+
+# Build archives & OS files
+*.tar.gz
+*.zip
+.DS_Store
