@@ -3,13 +3,15 @@ import { ArrowUpRight } from 'lucide-react';
 import { useStore } from '../../context/StoreContext';
 import { useSmoothScroll } from '../SmoothScrollProvider';
 import { SmartImage } from '../SmartImage';
+import { normalizeStoreInfo } from '../../utils/storefrontDefaults';
 
 export function BrandsSection() {
   const { cmsState, activeCategory, setActiveCategory } = useStore();
   const { scrollToTarget } = useSmoothScroll();
+  const { sectionsConfig } = normalizeStoreInfo(cmsState.storeInfo);
 
   const visibleBrands = cmsState.brands.filter((b) => b.isVisible);
-  if (visibleBrands.length === 0) return null;
+  if (!sectionsConfig.brandsVisible || visibleBrands.length === 0) return null;
 
   return (
     <section
@@ -20,16 +22,20 @@ export function BrandsSection() {
       <div className="max-w-[1320px] mx-auto">
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-10">
           <div className="space-y-2">
-            <p className="text-xs font-semibold tracking-[0.2em] uppercase text-[#9E1B1E]">
-              02. Đối Tác Chiến Lược
-            </p>
+            {sectionsConfig.brandsEyebrow && (
+              <p className="text-xs font-semibold tracking-[0.2em] uppercase text-[#9E1B1E]">
+                {sectionsConfig.brandsEyebrow}
+              </p>
+            )}
             <h2 className="text-2xl sm:text-3xl font-bold tracking-[-0.015em] text-[#1A1A18]">
-              Thương Hiệu Phân Phối Chính Hãng
+              {sectionsConfig.brandsTitle}
             </h2>
           </div>
-          <p className="text-xs sm:text-sm text-[#666560]">
-            Chọn thương hiệu để lọc nhanh bộ sưu tập flagship
-          </p>
+          {sectionsConfig.brandsSubtitle && (
+            <p className="text-xs sm:text-sm text-[#666560]">
+              {sectionsConfig.brandsSubtitle}
+            </p>
+          )}
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">

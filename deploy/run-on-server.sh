@@ -1,7 +1,6 @@
 #!/usr/bin/env bash
 # ==============================================================================
 # VPHONE STORE (hodo-api) - Script khởi chạy trên máy chủ (Server Deploy Helper)
-# Tương tự cấu trúc hệ thống HoDoHaNoi
 # ==============================================================================
 set -e
 
@@ -32,17 +31,24 @@ else
   echo -e "${GREEN}✓ Đã nạp xong tất cả Docker images!${NC}"
 fi
 
-# 2. Xử lý database vphone.db: ĐẢM BẢO KHÔNG MẤT DỮ LIỆU ĐANG CHẠY TRÊN SERVER
-if [ ! -f "vphone.db" ]; then
-  if [ -f "vphone.db.seed" ]; then
-    echo -e "${YELLOW}-> Lần đầu triển khai: khởi tạo database ban đầu từ vphone.db.seed...${NC}"
-    cp vphone.db.seed vphone.db
+# 2. Xử lý database data/vphone.db: KHÔNG MẤT DỮ LIỆU ĐANG CHẠY TRÊN SERVER
+mkdir -p data uploads
+if [ ! -f "data/vphone.db" ]; then
+  if [ -f "vphone.db" ]; then
+    echo -e "${YELLOW}-> Di chuyển vphone.db cũ trên server vào data/vphone.db...${NC}"
+    cp vphone.db data/vphone.db
+  elif [ -f "vphone.db.seed" ]; then
+    echo -e "${YELLOW}-> Lần đầu triển khai: khởi tạo database từ vphone.db.seed...${NC}"
+    cp vphone.db.seed data/vphone.db
   else
-    echo -e "${YELLOW}-> Khởi tạo file vphone.db rỗng để container mount...${NC}"
-    touch vphone.db
+    touch data/vphone.db
   fi
 else
-  echo -e "${GREEN}✓ Đã tìm thấy vphone.db trên server: BẢO LƯU 100% DỮ LIỆU ĐANG CÓ, tuyệt đối không ghi đè!${NC}"
+  echo -e "${GREEN}✓ Đã tìm thấy data/vphone.db trên server: BẢO LƯU 100% DỮ LIỆU ĐANG CÓ!${NC}"
+fi
+
+if [ -d "uploads.seed" ]; then
+  cp -rn uploads.seed/* uploads/ 2>/dev/null || true
 fi
 
 # 3. Khởi chạy container bằng docker compose
@@ -57,4 +63,5 @@ echo -e "\n${GREEN}=============================================================
 echo -e "${GREEN}                      TRIỂN KHAI HOÀN TẤT!                          ${NC}"
 echo -e "${GREEN}====================================================================${NC}"
 echo -e "Web & API  : http://localhost:8896"
-echo -e "Kiểm tra   : curl http://localhost:8896/api/info"
+echo -e "Kiểm tra   : curl http://localhost:8896/api/health"
+echo -e "Webhook ACB: POST http://localhost:8896/api/payments/webhook"

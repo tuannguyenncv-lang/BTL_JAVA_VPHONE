@@ -15,6 +15,7 @@ data/*.db-shm
 data/*.db-wal
 
 # Build archives & OS files
+build/
 *.tar.gz
 *.zip
 .DS_Store

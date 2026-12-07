@@ -3,12 +3,14 @@ import { ArrowRight } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useStore } from '../../context/StoreContext';
 import { SmartImage } from '../SmartImage';
+import { normalizeStoreInfo } from '../../utils/storefrontDefaults';
 
 export function JournalSection() {
   const { cmsState } = useStore();
+  const { sectionsConfig } = normalizeStoreInfo(cmsState.storeInfo);
   const visibleArticles = cmsState.articles.filter((a) => a.isVisible);
 
-  if (visibleArticles.length === 0) return null;
+  if (!sectionsConfig.journalVisible || visibleArticles.length === 0) return null;
 
   return (
     <section
@@ -19,16 +21,29 @@ export function JournalSection() {
       <div className="max-w-[1320px] mx-auto">
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-10">
           <div className="space-y-2">
-            <p className="text-xs font-semibold tracking-[0.2em] uppercase text-[#9E1B1E]">
-              04. Tạp Chí Công Nghệ & Đánh Giá
-            </p>
+            {sectionsConfig.journalEyebrow && (
+              <p className="text-xs font-semibold tracking-[0.2em] uppercase text-[#9E1B1E]">
+                {sectionsConfig.journalEyebrow}
+              </p>
+            )}
             <h2 className="text-2xl sm:text-3xl font-bold tracking-[-0.015em] text-[#1A1A18]">
-              Góc Nhìn Chuyên Sâu Từ VPhone
+              {sectionsConfig.journalTitle}
             </h2>
           </div>
-          <p className="text-xs sm:text-sm text-[#666560]">
-            Phân tích phần cứng, nhiếp ảnh di động & hướng dẫn bảo dưỡng
-          </p>
+          <div className="flex flex-col sm:items-end gap-2">
+            {sectionsConfig.journalSubtitle && (
+              <p className="text-xs sm:text-sm text-[#666560]">
+                {sectionsConfig.journalSubtitle}
+              </p>
+            )}
+            <Link
+              to="/tin-tuc"
+              className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#9E1B1E] hover:underline"
+            >
+              <span>Xem tất cả tin tức</span>
+              <ArrowRight className="w-3.5 h-3.5" />
+            </Link>
+          </div>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
@@ -82,7 +97,7 @@ export function JournalSection() {
                     to={articleUrl}
                     className="inline-flex items-center gap-2 text-xs font-semibold tracking-[0.12em] uppercase text-[#1A1A18] group-hover:text-[#9E1B1E] transition-colors"
                   >
-                    <span>Đọc bài viết</span>
+                    <span>{sectionsConfig.journalReadMoreLabel}</span>
                     <ArrowRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-1" />
                   </Link>
                 </div>

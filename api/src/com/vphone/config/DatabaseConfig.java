@@ -84,7 +84,10 @@ public class DatabaseConfig {
                 String[] productMigrations = {
                     "ALTER TABLE products ADD COLUMN slug VARCHAR(255)",
                     "ALTER TABLE products ADD COLUMN gallery_json TEXT",
-                    "ALTER TABLE products ADD COLUMN html_description TEXT"
+                    "ALTER TABLE products ADD COLUMN html_description TEXT",
+                    "ALTER TABLE products ADD COLUMN stock_quantity INT DEFAULT 10",
+                    "ALTER TABLE products ADD COLUMN cost_price BIGINT DEFAULT 0",
+                    "ALTER TABLE products ADD COLUMN supplier_id VARCHAR(64)"
                 };
                 for (String mig : productMigrations) {
                     try { st.execute(mig); } catch (SQLException ignored) {}
@@ -156,7 +159,8 @@ public class DatabaseConfig {
                     "ALTER TABLE orders ADD COLUMN shipping_method VARCHAR(64) DEFAULT 'Giao hỏa tốc 2H'",
                     "ALTER TABLE orders ADD COLUMN payment_status VARCHAR(32) DEFAULT 'UNPAID'",
                     "ALTER TABLE orders ADD COLUMN payment_ref VARCHAR(128)",
-                    "ALTER TABLE orders ADD COLUMN paid_at VARCHAR(64)"
+                    "ALTER TABLE orders ADD COLUMN paid_at VARCHAR(64)",
+                    "ALTER TABLE orders ADD COLUMN customer_id VARCHAR(64)"
                 };
                 for (String mig : orderMigrations) {
                     try { st.execute(mig); } catch (SQLException ignored) {}
@@ -229,13 +233,126 @@ public class DatabaseConfig {
                         created_at VARCHAR(64) NOT NULL
                     );
                 """);
+
+                // 9. Suppliers table
+                st.execute("""
+                    CREATE TABLE IF NOT EXISTS suppliers (
+                        id VARCHAR(64) PRIMARY KEY,
+                        code VARCHAR(64) NOT NULL,
+                        name VARCHAR(255) NOT NULL,
+                        contact_person VARCHAR(128),
+                        phone VARCHAR(32),
+                        email VARCHAR(128),
+                        address TEXT,
+                        tax_code VARCHAR(64),
+                        bank_account VARCHAR(128),
+                        note TEXT,
+                        status VARCHAR(64) DEFAULT 'Đang hợp tác',
+                        created_at VARCHAR(64) NOT NULL
+                    );
+                """);
+
+                // 10. Import Receipts table
+                st.execute("""
+                    CREATE TABLE IF NOT EXISTS import_receipts (
+                        id VARCHAR(64) PRIMARY KEY,
+                        receipt_code VARCHAR(64) NOT NULL,
+                        supplier_id VARCHAR(64) NOT NULL,
+                        supplier_name VARCHAR(255) NOT NULL,
+                        items_json TEXT NOT NULL,
+                        total_quantity INT NOT NULL,
+                        total_amount BIGINT NOT NULL,
+                        paid_amount BIGINT DEFAULT 0,
+                        payment_status VARCHAR(64) DEFAULT 'Đã thanh toán',
+                        status VARCHAR(64) DEFAULT 'Hoàn tất',
+                        warehouse VARCHAR(255),
+                        note TEXT,
+                        created_at VARCHAR(64) NOT NULL
+                    );
+                """);
+
+                // 11. Customer accounts & sessions
+                st.execute("""
+                    CREATE TABLE IF NOT EXISTS customers (
+                        id VARCHAR(64) PRIMARY KEY,
+                        full_name VARCHAR(128) NOT NULL,
+                        phone VARCHAR(32) NOT NULL UNIQUE,
+                        email VARCHAR(128),
+                        password_hash VARCHAR(255) NOT NULL,
+                        address TEXT,
+                        created_at VARCHAR(64) NOT NULL,
+                        updated_at VARCHAR(64)
+                    );
+                """);
+                st.execute("""
+                    CREATE TABLE IF NOT EXISTS customer_sessions (
+                        token VARCHAR(128) PRIMARY KEY,
+                        customer_id VARCHAR(64) NOT NULL,
+                        expires_at BIGINT NOT NULL
+                    );
+                """);
             }
 
             seedIfEmpty();
+            seedSuppliersIfEmpty();
+            seedDefaultCustomerIfEmpty();
             System.out.println("[DatabaseConfig] Database initialized successfully at " + dbUrl);
         } catch (Exception e) {
             System.err.println("[DatabaseConfig] Error initializing database: " + e.getMessage());
             e.printStackTrace();
+        }
+    }
+
+    private static void seedSuppliersIfEmpty() {
+        try {
+            Connection c = getConnection();
+            try (Statement st = c.createStatement();
+                 ResultSet rs = st.executeQuery("SELECT COUNT(*) FROM suppliers")) {
+                if (rs.next() && rs.getInt(1) > 0) {
+                    return;
+                }
+            }
+            String sql = """
+                INSERT INTO suppliers (
+                    id, code, name, contact_person, phone, email, address, tax_code, bank_account, note, status, created_at
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            """;
+            Object[][] seeds = {
+                {
+                    "sup-apple-vn", "NCC-001", "Apple Vietnam Distribution",
+                    "Nguyễn Minh Tuấn", "0901234567", "b2b@apple-vn-dist.vn",
+                    "Tòa nhà Deutsches Haus, 33 Lê Duẩn, Quận 1, TP.HCM",
+                    "0314567890", "Vietcombank - 0071001234567",
+                    "Nhà phân phối ủy quyền chính hãng iPhone & phụ kiện MagSafe VN/A",
+                    "Đang hợp tác", "2026-11-01T08:00:00.000Z"
+                },
+                {
+                    "sup-samsung-vina", "NCC-002", "Công ty Điện tử Samsung Vina",
+                    "Trần Thu Hà", "0908889999", "partner@samsungvina.vn",
+                    "Bitexco Financial Tower, 2 Hải Triều, Quận 1, TP.HCM",
+                    "0301239876", "BIDV - 12010000998877",
+                    "Nguồn hàng Galaxy S Ultra & Z Series chính hãng SSVN",
+                    "Đang hợp tác", "2026-11-02T09:00:00.000Z"
+                },
+                {
+                    "sup-digiworld", "NCC-003", "Công ty CP Thế Giới Số (Digiworld)",
+                    "Lê Hoàng Bách", "0913456789", "sales@dgw.com.vn",
+                    "195-197 Nguyễn Thái Bình, Quận 1, TP.HCM",
+                    "0302888999", "VietinBank - 113002889966",
+                    "Phân phối Xiaomi Flagship Leica & phụ kiện GaN cao cấp",
+                    "Đang hợp tác", "2026-11-05T10:30:00.000Z"
+                }
+            };
+            try (PreparedStatement ps = c.prepareStatement(sql)) {
+                for (Object[] row : seeds) {
+                    for (int i = 0; i < row.length; i++) {
+                        ps.setObject(i + 1, row[i]);
+                    }
+                    ps.executeUpdate();
+                }
+            }
+        } catch (Exception e) {
+            System.err.println("[DatabaseConfig] Error seeding suppliers: " + e.getMessage());
         }
     }
 
@@ -363,6 +480,37 @@ public class DatabaseConfig {
             System.out.println("[DatabaseConfig] Database seeded successfully from " + seedFile.getName());
         } catch (Exception e) {
             System.err.println("[DatabaseConfig] Error during seeding: " + e.getMessage());
+        }
+    }
+
+    private static void seedDefaultCustomerIfEmpty() {
+        try {
+            Connection c = getConnection();
+            try (Statement st = c.createStatement();
+                 ResultSet rs = st.executeQuery("SELECT COUNT(*) FROM customers")) {
+                if (rs.next() && rs.getInt(1) > 0) {
+                    return;
+                }
+            }
+            String sql = """
+                INSERT INTO customers (
+                    id, full_name, phone, email, password_hash, address, created_at, updated_at
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+            """;
+            String now = java.time.Instant.now().toString();
+            try (PreparedStatement ps = c.prepareStatement(sql)) {
+                ps.setString(1, "cust-demo-001");
+                ps.setString(2, "Nguyễn Văn An");
+                ps.setString(3, "0900000002");
+                ps.setString(4, "khach@vphone.vn");
+                ps.setString(5, com.vphone.service.CustomerService.hashPassword("123456"));
+                ps.setString(6, "26 Tràng Tiền, Quận Hoàn Kiếm, Hà Nội");
+                ps.setString(7, now);
+                ps.setString(8, now);
+                ps.executeUpdate();
+            }
+        } catch (Exception e) {
+            System.err.println("[DatabaseConfig] Error seeding default customer: " + e.getMessage());
         }
     }
 

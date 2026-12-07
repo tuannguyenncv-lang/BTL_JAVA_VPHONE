@@ -1,6 +1,8 @@
 package com.vphone.controller;
 
 import com.sun.net.httpserver.HttpExchange;
+import com.vphone.service.AuthService;
+import com.vphone.service.CustomerService;
 import com.vphone.service.OrderService;
 import com.vphone.util.HttpUtils;
 import com.vphone.util.JsonUtils;
@@ -11,6 +13,8 @@ import java.util.Map;
 
 public class OrderController {
     private final OrderService orderService = new OrderService();
+    private final CustomerService customerService = new CustomerService();
+    private final AuthService authService = new AuthService();
 
     public void handle(HttpExchange ex, String path, String method, Map<String, String> qMap) throws IOException, SQLException {
         if ("/api/orders/status".equals(path) && "GET".equalsIgnoreCase(method)) {
@@ -27,7 +31,21 @@ public class OrderController {
             List<Map<String, Object>> list = orderService.getOrders(qMap.get("q"), qMap.get("status"), qMap.get("sortBy"), qMap.get("sortDir"));
             HttpUtils.sendJson(ex, 200, Map.of("success", true, "data", list, "total", list.size()));
         } else if ("POST".equalsIgnoreCase(method)) {
+            String custToken = HttpUtils.getCookieValue(ex, "customer_session");
+            Map<String, Object> cust = customerService.getCustomerBySession(custToken);
+            boolean isAdmin = authService.verifySession(HttpUtils.getSessionToken(ex)) != null;
+            if (cust == null && !isAdmin) {
+                HttpUtils.sendJson(ex, 401, Map.of(
+                    "success", false,
+                    "error", "Vui lòng đăng nhập tài khoản khách hàng để đặt hàng."
+                ));
+                return;
+            }
             Map<String, Object> o = JsonUtils.fromJson(HttpUtils.readBody(ex), Map.class);
+            if (o != null && cust != null) {
+                o.put("customerId", cust.get("id"));
+                customerService.syncOrderShippingToProfile(cust, o);
+            }
             Map<String, Object> saved = orderService.saveOrder(o);
             HttpUtils.sendJson(ex, 201, Map.of("success", true, "data", saved));
         } else if ("PATCH".equalsIgnoreCase(method) || "PUT".equalsIgnoreCase(method)) {

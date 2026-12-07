@@ -2,10 +2,13 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowUpRight, Mail, MapPin, Phone, Clock } from 'lucide-react';
 import { useStore } from '../../context/StoreContext';
+import { normalizeStoreInfo } from '../../utils/storefrontDefaults';
+import { SmartImage } from '../SmartImage';
 
 export function FooterSection() {
   const { cmsState, setActivePolicy, setIsBookingOpen } = useStore();
-  const { storeInfo } = cmsState;
+  const info = normalizeStoreInfo(cmsState.storeInfo);
+  const { headerConfig, footerConfig } = info;
 
   return (
     <footer
@@ -17,41 +20,55 @@ export function FooterSection() {
           {/* Column 1: Brand & Philosophy */}
           <div className="md:col-span-4 space-y-5">
             <div className="text-xl font-bold tracking-[0.22em] uppercase">
-              <span className="text-[#9E1B1E]">V</span>
-              <span className="text-white">PHONE</span>
+              {headerConfig.logoImage ? (
+                <SmartImage
+                  src={headerConfig.logoImage}
+                  alt={info.brandName}
+                  className="h-8 w-auto object-contain brightness-0 invert"
+                />
+              ) : (
+                <>
+                  <span className="text-[#9E1B1E]">{headerConfig.logoAccent}</span>
+                  <span className="text-white">{headerConfig.logoRest}</span>
+                </>
+              )}
             </div>
 
             <p className="text-sm leading-[1.7] text-[#C8C5BE] max-w-sm">
-              {storeInfo.philosophy}
+              {info.philosophy}
             </p>
 
             <div className="pt-2 flex flex-wrap items-center gap-3">
-              <button
-                type="button"
-                onClick={() => setIsBookingOpen(true)}
-                className="px-4 py-2.5 text-xs font-semibold tracking-[0.1em] uppercase bg-[#9E1B1E] hover:bg-[#7A1215] text-white transition-colors rounded-sm cursor-pointer whitespace-nowrap"
-              >
-                Đặt lịch Showroom
-              </button>
-              <Link
-                to="/admin"
-                className="inline-flex items-center gap-1.5 px-4 py-2.5 text-xs font-semibold tracking-[0.1em] uppercase border border-white/20 text-[#F9F8F6] hover:border-[#9E1B1E] hover:text-white transition-colors rounded-sm cursor-pointer whitespace-nowrap"
-              >
-                <span>Quản trị hệ thống</span>
-                <ArrowUpRight className="w-3.5 h-3.5" />
-              </Link>
+              {footerConfig.bookingButtonText && (
+                <button
+                  type="button"
+                  onClick={() => setIsBookingOpen(true)}
+                  className="px-4 py-2.5 text-xs font-semibold tracking-[0.1em] uppercase bg-[#9E1B1E] hover:bg-[#7A1215] text-white transition-colors rounded-sm cursor-pointer whitespace-nowrap"
+                >
+                  {footerConfig.bookingButtonText}
+                </button>
+              )}
+              {footerConfig.showAdminButton && (
+                <Link
+                  to="/admin"
+                  className="inline-flex items-center gap-1.5 px-4 py-2.5 text-xs font-semibold tracking-[0.1em] uppercase border border-white/20 text-[#F9F8F6] hover:border-[#9E1B1E] hover:text-white transition-colors rounded-sm cursor-pointer whitespace-nowrap"
+                >
+                  <span>{footerConfig.adminButtonText}</span>
+                  <ArrowUpRight className="w-3.5 h-3.5" />
+                </Link>
+              )}
             </div>
           </div>
 
           {/* Column 2: Showroom & Warranty Contact */}
           <div className="md:col-span-4 space-y-5">
             <h3 className="text-xs font-semibold tracking-[0.2em] uppercase text-[#C8C5BE]">
-              Hệ Thống Showroom & Bảo Hành
+              {footerConfig.showroomHeading}
             </h3>
 
             <div className="space-y-4 text-sm">
-              {storeInfo.showrooms.map((room) => (
-                <div key={room.name} className="space-y-1">
+              {info.showrooms.map((room, idx) => (
+                <div key={`${room.name}-${idx}`} className="space-y-1">
                   <p className="font-semibold text-white flex items-start gap-2">
                     <MapPin className="w-4 h-4 text-[#9E1B1E] shrink-0 mt-0.5" />
                     <span>{room.name}</span>
@@ -63,23 +80,33 @@ export function FooterSection() {
               ))}
 
               <div className="pt-2 space-y-2 text-xs text-[#C8C5BE]">
-                <p className="flex items-center gap-2">
-                  <Clock className="w-4 h-4 text-[#9E1B1E] shrink-0" />
-                  <span>Giờ mở cửa: {storeInfo.hours}</span>
-                </p>
-                <p className="flex items-center gap-2">
-                  <Phone className="w-4 h-4 text-[#9E1B1E] shrink-0" />
-                  <span>
-                    Hotline VIP:{' '}
-                    <strong className="text-white tabular-nums">
-                      {storeInfo.hotline}
-                    </strong>
-                  </span>
-                </p>
-                <p className="flex items-center gap-2">
-                  <Mail className="w-4 h-4 text-[#9E1B1E] shrink-0" />
-                  <span>Email CSKH: {storeInfo.email}</span>
-                </p>
+                {info.hours && (
+                  <p className="flex items-center gap-2">
+                    <Clock className="w-4 h-4 text-[#9E1B1E] shrink-0" />
+                    <span>
+                      {footerConfig.hoursPrefix} {info.hours}
+                    </span>
+                  </p>
+                )}
+                {info.hotline && (
+                  <p className="flex items-center gap-2">
+                    <Phone className="w-4 h-4 text-[#9E1B1E] shrink-0" />
+                    <span>
+                      {footerConfig.hotlinePrefix}{' '}
+                      <strong className="text-white tabular-nums">
+                        {info.hotline}
+                      </strong>
+                    </span>
+                  </p>
+                )}
+                {info.email && (
+                  <p className="flex items-center gap-2">
+                    <Mail className="w-4 h-4 text-[#9E1B1E] shrink-0" />
+                    <span>
+                      {footerConfig.emailPrefix} {info.email}
+                    </span>
+                  </p>
+                )}
               </div>
             </div>
           </div>
@@ -87,11 +114,11 @@ export function FooterSection() {
           {/* Column 3: Policies & Links */}
           <div className="md:col-span-4 space-y-5">
             <h3 className="text-xs font-semibold tracking-[0.2em] uppercase text-[#C8C5BE]">
-              Chính Sách & Đặc Quyền
+              {footerConfig.policyHeading}
             </h3>
 
             <ul className="space-y-3">
-              {storeInfo.policies.map((policy) => (
+              {info.policies.map((policy) => (
                 <li key={policy.id}>
                   <button
                     type="button"
@@ -111,11 +138,8 @@ export function FooterSection() {
 
         {/* Quiet Copyright Bar */}
         <div className="pt-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-[#9B9890]">
-          <p>
-            © {new Date().getFullYear()} {storeInfo.brandName}. Phân phối thiết
-            bị Flagship & Phụ kiện Chính hãng.
-          </p>
-          <p>Hỗ trợ thanh toán COD · Chuyển khoản · Trả góp 0%</p>
+          <p>{footerConfig.copyrightText}</p>
+          <p>{footerConfig.paymentNote}</p>
         </div>
       </div>
     </footer>

@@ -1,5 +1,5 @@
-import React, { useState, useEffect, useCallback } from 'react';
-import { Eye, Trash2, X, Phone, MapPin, CreditCard, Clock, Calendar } from 'lucide-react';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import { Eye, Trash2, X, Phone, MapPin, CreditCard, Clock, Calendar, FileSpreadsheet } from 'lucide-react';
 import {
   apiGetOrders,
   apiSaveOrder,
@@ -11,7 +11,10 @@ import {
 import type { Appointment, AppointmentStatus, Order, OrderStatus, SortDirection } from '../../types/cms';
 import { formatVND } from '../../utils/storeLogic';
 import { DataTable, DataTableColumn } from '../common/DataTable';
+import { Pagination } from '../common/Pagination';
 import { SearchFilterBar } from '../common/SearchFilterBar';
+import { ExcelExportModal } from '../common/ExcelExportModal';
+import type { ExcelFieldDef } from '../../utils/excelExport';
 
 const ORDER_STATUSES: OrderStatus[] = [
   'Chờ xác nhận',
@@ -42,11 +45,74 @@ export function AdminOrders() {
   // Appointments state
   const [appointments, setAppointments] = useState<Appointment[]>([]);
   const [appointmentsLoading, setAppointmentsLoading] = useState(false);
+  const [apptPage, setApptPage] = useState(1);
+  const [apptPageSize, setApptPageSize] = useState(20);
 
   // Modals state
   const [viewingOrder, setViewingOrder] = useState<Order | null>(null);
   const [deletingOrder, setDeletingOrder] = useState<Order | null>(null);
   const [deletingAppointment, setDeletingAppointment] = useState<Appointment | null>(null);
+  const [exportOpen, setExportOpen] = useState(false);
+
+  const orderExportFields = useMemo<ExcelFieldDef<Order>[]>(
+    () => [
+      { key: 'stt', label: 'STT', type: 'number', width: 55, getValue: (_, i) => i + 1 },
+      { key: 'orderCode', label: 'Mã đơn hàng', width: 115, getValue: (o) => o.orderCode },
+      { key: 'customerName', label: 'Khách hàng', width: 165, getValue: (o) => o.customerName },
+      { key: 'customerPhone', label: 'Số điện thoại', width: 120, getValue: (o) => o.customerPhone },
+      { key: 'customerAddress', label: 'Địa chỉ giao hàng', width: 260, getValue: (o) => o.customerAddress },
+      {
+        key: 'items',
+        label: 'Sản phẩm đặt mua',
+        width: 300,
+        getValue: (o) =>
+          (o.items || [])
+            .map((i) => `${i.name} (${i.storage} - ${i.colorName}) x${i.quantity}`)
+            .join('; '),
+      },
+      {
+        key: 'itemCount',
+        label: 'Tổng SL',
+        type: 'number',
+        width: 80,
+        getValue: (o) => (o.items || []).reduce((s, i) => s + (i.quantity || 1), 0),
+      },
+      { key: 'subtotal', label: 'Tạm tính', type: 'currency', width: 135, defaultSelected: false, getValue: (o) => o.subtotal },
+      { key: 'shippingFee', label: 'Phí giao hàng', type: 'currency', width: 120, defaultSelected: false, getValue: (o) => o.shippingFee },
+      { key: 'totalAmount', label: 'Tổng thanh toán', type: 'currency', width: 145, getValue: (o) => o.totalAmount },
+      { key: 'paymentMethod', label: 'Phương thức TT', width: 130, getValue: (o) => o.paymentMethod },
+      {
+        key: 'paymentStatus',
+        label: 'TT Thanh toán',
+        width: 130,
+        getValue: (o) => (o.paymentStatus === 'PAID' ? 'Đã thanh toán' : 'Chưa thanh toán'),
+      },
+      { key: 'status', label: 'Trạng thái đơn', width: 130, getValue: (o) => o.status },
+      {
+        key: 'createdAt',
+        label: 'Thời gian đặt',
+        width: 145,
+        getValue: (o) => new Date(o.createdAt).toLocaleString('vi-VN'),
+      },
+      { key: 'note', label: 'Ghi chú khách', width: 200, defaultSelected: false, getValue: (o) => o.note || '' },
+    ],
+    []
+  );
+
+  const appointmentExportFields = useMemo<ExcelFieldDef<Appointment>[]>(
+    () => [
+      { key: 'stt', label: 'STT', type: 'number', width: 55, getValue: (_, i) => i + 1 },
+      { key: 'customerName', label: 'Khách hàng', width: 170, getValue: (a) => a.customerName },
+      { key: 'customerPhone', label: 'Số điện thoại', width: 125, getValue: (a) => a.customerPhone },
+      { key: 'showroom', label: 'Showroom hẹn', width: 220, getValue: (a) => a.showroom },
+      { key: 'productInterest', label: 'Sản phẩm quan tâm', width: 220, getValue: (a) => a.productInterest },
+      { key: 'date', label: 'Ngày hẹn', width: 115, getValue: (a) => a.date },
+      { key: 'timeSlot', label: 'Khung giờ', width: 120, getValue: (a) => a.timeSlot },
+      { key: 'status', label: 'Trạng thái', width: 130, getValue: (a) => a.status },
+      { key: 'note', label: 'Ghi chú', width: 220, defaultSelected: false, getValue: (a) => a.note || '' },
+    ],
+    []
+  );
 
   const fetchOrders = useCallback(async () => {
     setOrdersLoading(true);
@@ -278,9 +344,16 @@ export function AdminOrders() {
             Lịch hẹn trải nghiệm ({appointments.length})
           </button>
         </div>
-        <p className="text-xs text-[#666560]">
-          Hệ thống đồng bộ trực tiếp từ máy chủ API & Cơ sở dữ liệu SQLite
-        </p>
+        <button
+          type="button"
+          onClick={() => setExportOpen(true)}
+          className="inline-flex items-center gap-1.5 h-9 px-3.5 bg-white border border-[#E5E2DC] hover:border-[#1A1A18] text-[#1A1A18] text-xs font-semibold rounded-sm cursor-pointer whitespace-nowrap transition-colors"
+        >
+          <FileSpreadsheet className="w-4 h-4 text-[#1F7A53]" />
+          <span>
+            {subTab === 'orders' ? 'Kết xuất Excel Đơn hàng' : 'Kết xuất Excel Lịch hẹn'}
+          </span>
+        </button>
       </div>
 
       {subTab === 'orders' ? (
@@ -339,7 +412,9 @@ export function AdminOrders() {
             </div>
           ) : (
             <div className="divide-y divide-[#E5E2DC]">
-              {appointments.map((apt) => (
+              {appointments
+                .slice((apptPage - 1) * apptPageSize, apptPage * apptPageSize)
+                .map((apt) => (
                 <div key={apt.id} className="py-4 flex flex-col md:flex-row md:items-center justify-between gap-4">
                   <div className="space-y-1">
                     <div className="flex items-center gap-3">
@@ -392,6 +467,19 @@ export function AdminOrders() {
                 </div>
               ))}
             </div>
+          )}
+
+          {appointments.length > 0 && (
+            <Pagination
+              page={apptPage}
+              pageSize={apptPageSize}
+              totalItems={appointments.length}
+              onPageChange={setApptPage}
+              onPageSizeChange={(next) => {
+                setApptPageSize(next);
+                setApptPage(1);
+              }}
+            />
           )}
         </div>
       )}
@@ -571,6 +659,28 @@ export function AdminOrders() {
             </div>
           </div>
         </div>
+      )}
+
+      {subTab === 'orders' ? (
+        <ExcelExportModal
+          isOpen={exportOpen}
+          onClose={() => setExportOpen(false)}
+          title="Kết xuất Danh sách Đơn đặt hàng"
+          sheetName="DonHang"
+          fileNamePrefix="VPhone_Don_Hang"
+          data={orders}
+          fields={orderExportFields}
+        />
+      ) : (
+        <ExcelExportModal
+          isOpen={exportOpen}
+          onClose={() => setExportOpen(false)}
+          title="Kết xuất Danh sách Lịch hẹn Showroom"
+          sheetName="LichHen"
+          fileNamePrefix="VPhone_Lich_Hen"
+          data={appointments}
+          fields={appointmentExportFields}
+        />
       )}
     </div>
   );

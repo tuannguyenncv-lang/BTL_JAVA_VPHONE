@@ -44,8 +44,24 @@ export interface PaymentBankConfig {
   bankName: string;
   accountNumber: string;
   accountName: string;
+  provider?: 'sepay' | 'casso' | 'payos' | 'generic';
+  transferPrefix?: string;
   webhookPath: string;
   webhookSecretConfigured: boolean;
+  isAccountConfigured?: boolean;
+}
+
+export interface AdminPaymentConfig extends PaymentBankConfig {
+  webhookSecret: string;
+  payosChecksumKey: string;
+}
+
+export interface PaymentWebhookLog {
+  id: string;
+  action: string;
+  targetId: string;
+  details: string;
+  createdAt: string;
 }
 
 export async function apiGetPaymentConfig(): Promise<{
@@ -56,13 +72,43 @@ export async function apiGetPaymentConfig(): Promise<{
   return request<PaymentBankConfig>('/api/payments/config');
 }
 
+export async function apiGetAdminPaymentConfig(): Promise<{
+  success: boolean;
+  data?: AdminPaymentConfig;
+  logs?: PaymentWebhookLog[];
+  error?: string;
+}> {
+  const res = await request<AdminPaymentConfig>('/api/payments/admin-config');
+  return res as {
+    success: boolean;
+    data?: AdminPaymentConfig;
+    logs?: PaymentWebhookLog[];
+    error?: string;
+  };
+}
+
+export async function apiSaveAdminPaymentConfig(
+  cfg: Partial<AdminPaymentConfig>
+): Promise<{ success: boolean; data?: AdminPaymentConfig; error?: string }> {
+  return request<AdminPaymentConfig>('/api/payments/admin-config', {
+    method: 'POST',
+    body: JSON.stringify(cfg),
+  });
+}
+
 export async function apiSimulatePayment(
   orderCode: string,
   amount: number
 ): Promise<{ success: boolean; matched?: boolean; data?: Order; error?: string }> {
   return request<Order>('/api/payments/simulate', {
     method: 'POST',
-    body: JSON.stringify({ orderCode, amount, transactionId: `DEMO-${Date.now()}` }),
+    body: JSON.stringify({
+      gateway: 'ACB',
+      orderCode,
+      transferAmount: amount,
+      content: `VPHONE ${orderCode.replace(/[^A-Za-z0-9]/g, '').toUpperCase()}`,
+      referenceCode: `ACB-${Date.now()}`,
+    }),
   });
 }
 

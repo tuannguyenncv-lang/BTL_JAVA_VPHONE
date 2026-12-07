@@ -1,6 +1,7 @@
-import React from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { ArrowDown, ArrowUp, ArrowUpDown, Loader2 } from 'lucide-react';
 import { SortDirection } from '../../types/cms';
+import { Pagination } from './Pagination';
 
 export interface DataTableColumn<T> {
   key: string;
@@ -22,10 +23,13 @@ interface DataTableProps<T> {
   isLoading?: boolean;
   emptyMessage?: string;
   onRowClick?: (row: T) => void;
+  paginated?: boolean;
+  defaultPageSize?: number;
 }
 
 /**
- * Shared full-width reusable data table supporting backend column-header sorting.
+ * Shared full-width reusable data table supporting backend column-header sorting
+ * and built-in pagination (default 20 records per page).
  */
 export function DataTable<T>({
   columns,
@@ -37,7 +41,33 @@ export function DataTable<T>({
   isLoading = false,
   emptyMessage = 'Không có dữ liệu phù hợp.',
   onRowClick,
+  paginated = true,
+  defaultPageSize = 20,
 }: DataTableProps<T>) {
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(defaultPageSize);
+
+  const totalPages = Math.max(1, Math.ceil(data.length / Math.max(pageSize, 1)));
+
+  // Clamp page when filtered data shrinks
+  useEffect(() => {
+    if (page > totalPages) {
+      setPage(totalPages);
+    }
+  }, [page, totalPages]);
+
+  // Reset back to page 1 when dataset length or sort changes
+  useEffect(() => {
+    setPage(1);
+  }, [data.length, sortBy, sortDir]);
+
+  const visibleData = useMemo(() => {
+    if (!paginated) return data;
+    const safePage = Math.min(Math.max(1, page), totalPages);
+    const start = (safePage - 1) * pageSize;
+    return data.slice(start, start + pageSize);
+  }, [data, paginated, page, pageSize, totalPages]);
+
   const alignClass = (align?: 'left' | 'right' | 'center') => {
     if (align === 'right') return 'text-right';
     if (align === 'center') return 'text-center';
@@ -49,24 +79,24 @@ export function DataTable<T>({
       return <ArrowUpDown className="w-3.5 h-3.5 text-[#A5A198] group-hover:text-[#1A1A18] transition-colors shrink-0" />;
     }
     return sortDir === 'asc' ? (
-      <ArrowUp className="w-3.5 h-3.5 text-[#D4AF37] shrink-0" />
+      <ArrowUp className="w-3.5 h-3.5 text-[#9E1B1E] shrink-0" />
     ) : (
-      <ArrowDown className="w-3.5 h-3.5 text-[#D4AF37] shrink-0" />
+      <ArrowDown className="w-3.5 h-3.5 text-[#9E1B1E] shrink-0" />
     );
   };
 
   return (
-    <div className="w-full bg-white rounded-xl border border-[#E2DFD8] shadow-xs overflow-hidden relative">
+    <div className="w-full bg-white rounded-sm border border-[#E5E2DC] shadow-xs overflow-hidden relative">
       {isLoading && data.length > 0 && (
-        <div className="absolute top-2.5 right-3 z-10 flex items-center gap-1.5 px-2.5 py-1 bg-white/95 border border-[#E2DFD8] rounded-full shadow-xs text-[11px] text-[#7C7971]">
-          <Loader2 className="w-3 h-3 animate-spin text-[#D4AF37]" />
+        <div className="absolute top-2.5 right-3 z-10 flex items-center gap-1.5 px-2.5 py-1 bg-white/95 border border-[#E5E2DC] rounded-full shadow-xs text-[11px] text-[#666560]">
+          <Loader2 className="w-3 h-3 animate-spin text-[#9E1B1E]" />
           <span>Đang cập nhật...</span>
         </div>
       )}
 
       <div className="w-full overflow-x-auto">
         <table className="w-full text-left text-xs">
-          <thead className="bg-[#F9F8F6] text-[10px] uppercase tracking-wider text-[#7C7971] border-b border-[#E2DFD8]">
+          <thead className="bg-[#F9F8F6] text-[10px] uppercase tracking-wider text-[#666560] border-b border-[#E5E2DC]">
             <tr>
               {columns.map((col) => {
                 const isSortable = Boolean(col.sortable && onSort);
@@ -105,21 +135,21 @@ export function DataTable<T>({
           <tbody className="divide-y divide-[#F0EFEA]">
             {isLoading && data.length === 0 ? (
               <tr>
-                <td colSpan={columns.length} className="px-4 py-12 text-center text-[#7C7971]">
+                <td colSpan={columns.length} className="px-4 py-12 text-center text-[#666560]">
                   <div className="inline-flex items-center gap-2">
-                    <Loader2 className="w-4 h-4 animate-spin text-[#D4AF37]" />
+                    <Loader2 className="w-4 h-4 animate-spin text-[#9E1B1E]" />
                     <span>Đang tải dữ liệu...</span>
                   </div>
                 </td>
               </tr>
-            ) : data.length === 0 ? (
+            ) : visibleData.length === 0 ? (
               <tr>
-                <td colSpan={columns.length} className="px-4 py-12 text-center text-[#7C7971]">
+                <td colSpan={columns.length} className="px-4 py-12 text-center text-[#666560]">
                   {emptyMessage}
                 </td>
               </tr>
             ) : (
-              data.map((row) => (
+              visibleData.map((row) => (
                 <tr
                   key={rowKey(row)}
                   onClick={onRowClick ? () => onRowClick(row) : undefined}
@@ -139,6 +169,19 @@ export function DataTable<T>({
           </tbody>
         </table>
       </div>
+
+      {paginated && (
+        <Pagination
+          page={page}
+          pageSize={pageSize}
+          totalItems={data.length}
+          onPageChange={setPage}
+          onPageSizeChange={(next) => {
+            setPageSize(next);
+            setPage(1);
+          }}
+        />
+      )}
     </div>
   );
 }
@@ -162,4 +205,3 @@ export function getNextSortState(
     sortDir: 'asc',
   };
 }
-

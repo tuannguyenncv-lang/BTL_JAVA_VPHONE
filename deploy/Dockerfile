@@ -1,12 +1,13 @@
 # ========================================================
 # Dockerfile for VPHONE Store (Client + Java 21 REST API)
+# Image: hodo-api:latest (Port 8896)
 # ========================================================
 
 # Stage 1: Build React Client
 FROM node:22-alpine AS client-builder
 WORKDIR /app/client
-COPY client/package*.json ./
-RUN npm ci
+COPY client/package.json ./
+RUN npm install --no-audit --no-fund
 COPY client/ ./
 RUN npm run build
 
@@ -28,10 +29,11 @@ COPY --from=client-builder /app/client/dist ./client/dist
 COPY storage ./storage
 COPY data ./data
 
-ENV PORT=8080 \
+ENV PORT=8896 \
     DB_URL=jdbc:sqlite:data/vphone.db \
-    UPLOAD_DIR=storage/uploads
+    UPLOAD_DIR=storage/uploads \
+    CLIENT_DIST_DIR=client/dist
 
-EXPOSE 8080
+EXPOSE 8896
 
 CMD ["java", "-Djava.awt.headless=true", "-cp", "api/out:api/lib/*", "com.vphone.server.VPhoneServer"]

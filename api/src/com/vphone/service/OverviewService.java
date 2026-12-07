@@ -3,8 +3,10 @@ package com.vphone.service;
 import com.vphone.dao.AppointmentDao;
 import com.vphone.dao.ArticleDao;
 import com.vphone.dao.BrandDao;
+import com.vphone.dao.ImportReceiptDao;
 import com.vphone.dao.OrderDao;
 import com.vphone.dao.ProductDao;
+import com.vphone.dao.SupplierDao;
 import java.sql.SQLException;
 import java.util.HashMap;
 import java.util.Map;
@@ -15,6 +17,8 @@ public class OverviewService {
     private final ArticleDao articleDao = new ArticleDao();
     private final OrderDao orderDao = new OrderDao();
     private final AppointmentDao appointmentDao = new AppointmentDao();
+    private final SupplierDao supplierDao = new SupplierDao();
+    private final ImportReceiptDao importReceiptDao = new ImportReceiptDao();
 
     public Map<String, Object> getOverviewStats() throws SQLException {
         Map<String, Object> stats = new HashMap<>();
@@ -22,6 +26,11 @@ public class OverviewService {
         stats.put("brandCount", brandDao.countBrands());
         stats.put("articleCount", articleDao.countArticles());
         stats.put("appointmentCount", appointmentDao.countAppointments());
+        stats.put("supplierCount", supplierDao.countSuppliers());
+
+        Map<String, Object> importStats = importReceiptDao.getImportStats();
+        stats.put("importCount", importStats.getOrDefault("importCount", 0));
+        stats.put("totalImportCost", importStats.getOrDefault("totalImportCost", 0L));
 
         Map<String, Object> orderStats = orderDao.getOrderStats();
         stats.put("orderCount", orderStats.getOrDefault("orderCount", 0));
@@ -34,4 +43,3 @@ public class OverviewService {
         return stats;
     }
 }
-

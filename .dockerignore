@@ -1,9 +1,13 @@
 .git
-frontend/node_modules
+client/node_modules
+client/dist
+api/out
+legacy
 out
 *.class
 build/
 *.tar
 *.tar.gz
 *.zip
-
+data/*.db-shm
+data/*.db-wal

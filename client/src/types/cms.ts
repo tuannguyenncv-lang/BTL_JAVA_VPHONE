@@ -33,6 +33,10 @@ export interface Product {
   specs: ProductSpec[];
   inStock: boolean;
   isVisible: boolean;
+  stockQuantity?: number;
+  costPrice?: number;
+  supplierId?: string;
+  createdAt?: string;
 }
 
 export interface BrandCategory {
@@ -93,6 +97,68 @@ export interface ShowroomLocation {
   phone: string;
 }
 
+export type NavTargetType = 'top' | 'category' | 'section' | 'url';
+
+export interface StorefrontNavItem {
+  id: string;
+  label: string;
+  targetType: NavTargetType;
+  targetValue: string;
+  isVisible: boolean;
+}
+
+export interface HeaderConfig {
+  logoAccent: string;
+  logoRest: string;
+  logoImage?: string;
+  cartButtonLabel: string;
+  showAdminLink: boolean;
+  adminLinkLabel: string;
+  navItems: StorefrontNavItem[];
+}
+
+export interface StorefrontSectionsConfig {
+  brandsEyebrow: string;
+  brandsTitle: string;
+  brandsSubtitle: string;
+  brandsVisible: boolean;
+  catalogEyebrow: string;
+  catalogTitle: string;
+  catalogCountSuffix: string;
+  catalogAllTabLabel: string;
+  catalogIphoneTabLabel: string;
+  catalogSamsungTabLabel: string;
+  catalogAndroidTabLabel: string;
+  catalogAccessoriesTabLabel: string;
+  journalEyebrow: string;
+  journalTitle: string;
+  journalSubtitle: string;
+  journalReadMoreLabel: string;
+  journalVisible: boolean;
+}
+
+export interface FooterConfig {
+  bookingButtonText: string;
+  adminButtonText: string;
+  showAdminButton: boolean;
+  showroomHeading: string;
+  policyHeading: string;
+  hoursPrefix: string;
+  hotlinePrefix: string;
+  emailPrefix: string;
+  copyrightText: string;
+  paymentNote: string;
+}
+
+export interface FloatingContactConfig {
+  isVisible: boolean;
+  buttonLabel: string;
+  dialogTitle: string;
+  hotlineSubtext: string;
+  bookingButtonText: string;
+  zaloUrl: string;
+}
+
 export interface StoreInfo {
   brandName: string;
   philosophy: string;
@@ -102,6 +168,10 @@ export interface StoreInfo {
   zaloLabel: string;
   email: string;
   policies: PolicyItem[];
+  headerConfig?: HeaderConfig;
+  sectionsConfig?: StorefrontSectionsConfig;
+  footerConfig?: FooterConfig;
+  floatingConfig?: FloatingContactConfig;
 }
 
 export interface CartItem {
@@ -126,9 +196,20 @@ export type OrderStatus =
 
 export type PaymentMethod = 'COD' | 'Chuyển khoản' | 'Trả góp 0%';
 
+export interface CustomerProfile {
+  id: string;
+  fullName: string;
+  phone: string;
+  email?: string | null;
+  address?: string | null;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
 export interface Order {
   id: string;
   orderCode: string;
+  customerId?: string;
   customerName: string;
   customerPhone: string;
   customerAddress: string;
@@ -210,5 +291,57 @@ export interface MediaListData {
   breadcrumbs: MediaBreadcrumb[];
   allFolders: MediaFolder[];
   totalCount: number;
+}
+
+export type SupplierStatus = 'Đang hợp tác' | 'Ngừng hợp tác';
+
+export interface Supplier {
+  id: string;
+  code: string;
+  name: string;
+  contactPerson: string;
+  phone: string;
+  email: string;
+  address: string;
+  taxCode: string;
+  bankAccount: string;
+  note: string;
+  status: SupplierStatus;
+  createdAt?: string;
+  importCount?: number;
+  totalImportedAmount?: number;
+}
+
+export type ImportReceiptStatus = 'Nháp' | 'Hoàn tất' | 'Đã hủy';
+export type ImportPaymentStatus = 'Đã thanh toán' | 'Công nợ một phần' | 'Chưa thanh toán';
+
+export interface ImportReceiptItem {
+  productId: string;
+  productName: string;
+  brand: string;
+  category: ProductCategory;
+  image?: string;
+  quantity: number;
+  importPrice: number;
+  suggestedSellPrice?: number;
+  updateSellPrice?: boolean;
+  isNewProduct?: boolean;
+  lineTotal: number;
+}
+
+export interface ImportReceipt {
+  id: string;
+  receiptCode: string;
+  supplierId: string;
+  supplierName: string;
+  items: ImportReceiptItem[];
+  totalQuantity: number;
+  totalAmount: number;
+  paidAmount: number;
+  paymentStatus: ImportPaymentStatus;
+  status: ImportReceiptStatus;
+  warehouse: string;
+  note: string;
+  createdAt: string;
 }
 

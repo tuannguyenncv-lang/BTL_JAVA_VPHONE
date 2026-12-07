@@ -38,6 +38,9 @@ public class ProductDao {
         }
         List<?> gallery = JsonUtils.fromJson(rs.getString("gallery_json"), List.class);
 
+        int stockQty = rs.getObject("stock_quantity") != null ? rs.getInt("stock_quantity") : (rs.getInt("in_stock") == 1 ? 10 : 0);
+        long costPrice = rs.getObject("cost_price") != null ? rs.getLong("cost_price") : 0L;
+
         p.put("id", rs.getString("id"));
         p.put("slug", slug);
         p.put("name", name);
@@ -45,6 +48,9 @@ public class ProductDao {
         p.put("category", rs.getString("category"));
         p.put("price", rs.getLong("price"));
         p.put("originalPrice", rs.getLong("original_price") > 0 ? rs.getLong("original_price") : null);
+        p.put("costPrice", costPrice);
+        p.put("stockQuantity", stockQty);
+        p.put("supplierId", rs.getString("supplier_id"));
         p.put("statusNote", rs.getString("status_note"));
         p.put("image", rs.getString("image"));
         p.put("gallery", gallery != null ? gallery : Collections.emptyList());
@@ -140,8 +146,9 @@ public class ProductDao {
         String sql = """
             INSERT INTO products (
                 id, slug, name, brand, category, price, original_price, status_note,
-                image, gallery_json, storages_json, colors_json, description, html_description, specs_json, in_stock, is_visible, created_at
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                image, gallery_json, storages_json, colors_json, description, html_description, specs_json,
+                in_stock, is_visible, created_at, stock_quantity, cost_price, supplier_id
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             ON CONFLICT(id) DO UPDATE SET
                 slug = excluded.slug,
                 name = excluded.name,
@@ -158,7 +165,10 @@ public class ProductDao {
                 html_description = excluded.html_description,
                 specs_json = excluded.specs_json,
                 in_stock = excluded.in_stock,
-                is_visible = excluded.is_visible
+                is_visible = excluded.is_visible,
+                stock_quantity = COALESCE(excluded.stock_quantity, products.stock_quantity),
+                cost_price = COALESCE(excluded.cost_price, products.cost_price),
+                supplier_id = COALESCE(excluded.supplier_id, products.supplier_id)
         """;
         try (PreparedStatement ps = c.prepareStatement(sql)) {
             ps.setString(1, (String) p.get("id"));
@@ -180,9 +190,77 @@ public class ProductDao {
             ps.setString(13, (String) p.get("description"));
             ps.setString(14, (String) p.getOrDefault("htmlDescription", ""));
             ps.setString(15, JsonUtils.toJson(p.get("specs")));
-            ps.setInt(16, Boolean.TRUE.equals(p.get("inStock")) ? 1 : 0);
+
+            Integer stockQty = p.get("stockQuantity") instanceof Number
+                ? ((Number) p.get("stockQuantity")).intValue()
+                : null;
+            boolean inStock = stockQty != null
+                ? stockQty > 0 && !Boolean.FALSE.equals(p.get("inStock"))
+                : Boolean.TRUE.equals(p.get("inStock"));
+
+            ps.setInt(16, inStock ? 1 : 0);
             ps.setInt(17, Boolean.TRUE.equals(p.get("isVisible")) ? 1 : 0);
             ps.setString(18, p.containsKey("createdAt") && p.get("createdAt") != null ? (String) p.get("createdAt") : Instant.now().toString());
+            if (stockQty != null) {
+                ps.setInt(19, Math.max(0, stockQty));
+            } else {
+                ps.setNull(19, java.sql.Types.INTEGER);
+            }
+            if (p.get("costPrice") instanceof Number) {
+                ps.setLong(20, ((Number) p.get("costPrice")).longValue());
+            } else {
+                ps.setNull(20, java.sql.Types.BIGINT);
+            }
+            ps.setString(21, (String) p.get("supplierId"));
+            ps.executeUpdate();
+        }
+    }
+
+    public void adjustStockAndCost(
+            String productId,
+            int deltaQty,
+            Long costPrice,
+            Long newSellPrice,
+            String supplierId
+    ) throws SQLException {
+        Connection c = DatabaseConfig.getConnection();
+        int currentStock = 0;
+        try (PreparedStatement ps = c.prepareStatement("SELECT stock_quantity, in_stock FROM products WHERE id = ?")) {
+            ps.setString(1, productId);
+            try (ResultSet rs = ps.executeQuery()) {
+                if (!rs.next()) return;
+                currentStock = rs.getObject("stock_quantity") != null
+                    ? rs.getInt("stock_quantity")
+                    : (rs.getInt("in_stock") == 1 ? 10 : 0);
+            }
+        }
+        int nextStock = Math.max(0, currentStock + deltaQty);
+        int nextInStock = nextStock > 0 ? 1 : 0;
+
+        StringBuilder sql = new StringBuilder("UPDATE products SET stock_quantity = ?, in_stock = ? ");
+        List<Object> params = new ArrayList<>();
+        params.add(nextStock);
+        params.add(nextInStock);
+
+        if (costPrice != null && costPrice > 0) {
+            sql.append(", cost_price = ? ");
+            params.add(costPrice);
+        }
+        if (newSellPrice != null && newSellPrice > 0) {
+            sql.append(", price = ? ");
+            params.add(newSellPrice);
+        }
+        if (supplierId != null && !supplierId.isBlank()) {
+            sql.append(", supplier_id = ? ");
+            params.add(supplierId);
+        }
+        sql.append("WHERE id = ?");
+        params.add(productId);
+
+        try (PreparedStatement ps = c.prepareStatement(sql.toString())) {
+            for (int i = 0; i < params.size(); i++) {
+                ps.setObject(i + 1, params.get(i));
+            }
             ps.executeUpdate();
         }
     }

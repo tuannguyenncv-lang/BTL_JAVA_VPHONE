@@ -7,6 +7,7 @@ import React, {
   useState,
 } from 'react';
 import { SEED_CMS_STATE } from '../data/seedData';
+import { normalizeStoreInfo } from '../utils/storefrontDefaults';
 import type {
   Appointment,
   AppointmentStatus,
@@ -204,7 +205,10 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
           ...prev,
           hero: data.hero || prev.hero,
           videoShowcase: data.videoShowcase || prev.videoShowcase,
-          storeInfo: data.storeInfo || prev.storeInfo,
+          storeInfo:
+            data.storeInfo && Object.keys(data.storeInfo).length > 0
+              ? normalizeStoreInfo(data.storeInfo)
+              : prev.storeInfo,
           brands: data.brands ?? [],
           products: data.products ?? [],
           articles: data.articles ?? [],

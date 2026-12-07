@@ -1,4 +1,4 @@
-.PHONY: build-api dev-api dev-client build-client build clean
+.PHONY: build-api dev-api dev-client build-client build seed clean
 
 build-api:
 	rm -rf api/out && mkdir -p api/out
@@ -14,6 +14,9 @@ build-client:
 	cd client && npm run build
 
 build: build-api build-client
+
+seed:
+	python3 api/resources/seed-production.py
 
 clean:
 	rm -rf api/out client/dist

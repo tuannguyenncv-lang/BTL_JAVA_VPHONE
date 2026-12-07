@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
-import { Eye, EyeOff, ImagePlus, Pencil, Plus, Trash2, X } from 'lucide-react';
+import { Eye, EyeOff, FileSpreadsheet, ImagePlus, Pencil, Plus, Trash2, X } from 'lucide-react';
 import {
   apiGetProducts,
   apiSaveProduct,
@@ -16,6 +16,8 @@ import { MediaPickerField } from '../common/MediaPickerField';
 import { SearchableCreatableSelect, SelectOption } from '../common/SearchableCreatableSelect';
 import { RichTextEditor } from '../common/RichTextEditor';
 import { FileManagerDrawer } from '../common/FileManagerDrawer';
+import { ExcelExportModal } from '../common/ExcelExportModal';
+import type { ExcelFieldDef } from '../../utils/excelExport';
 
 function toSlug(text: string): string {
   return text
@@ -79,6 +81,28 @@ export function AdminProducts() {
 
   // Delete confirm modal state
   const [deletingProduct, setDeletingProduct] = useState<Product | null>(null);
+  const [exportOpen, setExportOpen] = useState(false);
+
+  const exportFields = useMemo<ExcelFieldDef<Product>[]>(
+    () => [
+      { key: 'stt', label: 'STT', type: 'number', width: 55, getValue: (_, i) => i + 1 },
+      { key: 'id', label: 'Mã hệ thống', width: 140, defaultSelected: false, getValue: (p) => p.id },
+      { key: 'name', label: 'Tên sản phẩm', width: 240, getValue: (p) => p.name },
+      { key: 'slug', label: 'Đường dẫn (Slug)', width: 200, defaultSelected: false, getValue: (p) => p.slug || '' },
+      { key: 'brand', label: 'Thương hiệu', width: 130, getValue: (p) => p.brand },
+      { key: 'category', label: 'Danh mục', width: 140, getValue: (p) => CATEGORY_LABELS[p.category] || p.category },
+      { key: 'costPrice', label: 'Giá vốn nhập', type: 'currency', width: 135, getValue: (p) => p.costPrice || 0 },
+      { key: 'price', label: 'Giá bán niêm yết', type: 'currency', width: 145, getValue: (p) => p.price },
+      { key: 'originalPrice', label: 'Giá thị trường', type: 'currency', width: 140, defaultSelected: false, getValue: (p) => p.originalPrice || 0 },
+      { key: 'stockQuantity', label: 'Số lượng tồn kho', type: 'number', width: 120, getValue: (p) => p.stockQuantity ?? (p.inStock ? 10 : 0) },
+      { key: 'inStock', label: 'Tình trạng kho', width: 120, getValue: (p) => (p.inStock ? 'Còn hàng' : 'Hết hàng') },
+      { key: 'isVisible', label: 'Hiển thị Storefront', width: 130, getValue: (p) => (p.isVisible ? 'Đang hiển thị' : 'Đang ẩn') },
+      { key: 'storages', label: 'Tùy chọn dung lượng', width: 160, defaultSelected: false, getValue: (p) => (p.storages || []).join(', ') },
+      { key: 'colors', label: 'Màu sắc', width: 180, defaultSelected: false, getValue: (p) => (p.colors || []).map((c) => c.name).join(', ') },
+      { key: 'statusNote', label: 'Nhãn trạng thái', width: 130, defaultSelected: false, getValue: (p) => p.statusNote || '' },
+    ],
+    []
+  );
 
   const fetchBrands = useCallback(async () => {
     const res = await apiGetBrands();
@@ -330,20 +354,44 @@ export function AdminProducts() {
     },
     {
       key: 'price',
-      label: 'Giá bán',
+      label: 'Giá bán & Giá vốn',
       sortable: true,
       render: (p) => (
         <div>
           <p className="font-bold text-[#9E1B1E] tabular-nums text-sm">
             {formatVND(p.price)}
           </p>
-          {p.originalPrice && p.originalPrice > p.price && (
+          {p.costPrice && p.costPrice > 0 ? (
+            <p className="text-[11px] text-[#666560] tabular-nums">
+              Vốn: {formatVND(p.costPrice)}
+            </p>
+          ) : p.originalPrice && p.originalPrice > p.price ? (
             <p className="text-[11px] text-[#666560] line-through tabular-nums">
               {formatVND(p.originalPrice)}
             </p>
-          )}
+          ) : null}
         </div>
       ),
+    },
+    {
+      key: 'stock',
+      label: 'Tồn kho',
+      render: (p) => {
+        const qty = p.stockQuantity ?? (p.inStock ? 10 : 0);
+        return (
+          <span
+            className={`inline-flex items-center px-2.5 py-1 text-xs font-bold rounded-sm tabular-nums ${
+              qty > 5
+                ? 'bg-emerald-50 text-emerald-800 border border-emerald-200'
+                : qty > 0
+                ? 'bg-amber-50 text-amber-800 border border-amber-200'
+                : 'bg-red-50 text-red-700 border border-red-200'
+            }`}
+          >
+            {qty} SP
+          </span>
+        );
+      },
     },
     {
       key: 'status',
@@ -418,14 +466,24 @@ export function AdminProducts() {
             Quản lý danh sách smartphone flagship, thông số kỹ thuật và tình trạng kho
           </p>
         </div>
-        <button
-          type="button"
-          onClick={openNewModal}
-          className="inline-flex items-center gap-2 h-9 px-4 bg-[#9E1B1E] hover:bg-[#7A1215] text-white text-xs font-semibold uppercase tracking-wider rounded-sm cursor-pointer whitespace-nowrap shrink-0 transition-colors"
-        >
-          <Plus className="w-4 h-4" />
-          <span>Thêm sản phẩm mới</span>
-        </button>
+        <div className="flex items-center gap-2 shrink-0">
+          <button
+            type="button"
+            onClick={() => setExportOpen(true)}
+            className="inline-flex items-center gap-1.5 h-9 px-3.5 bg-white border border-[#E5E2DC] hover:border-[#1A1A18] text-[#1A1A18] text-xs font-semibold rounded-sm cursor-pointer whitespace-nowrap transition-colors"
+          >
+            <FileSpreadsheet className="w-4 h-4 text-[#1F7A53]" />
+            <span>Kết xuất Excel</span>
+          </button>
+          <button
+            type="button"
+            onClick={openNewModal}
+            className="inline-flex items-center gap-2 h-9 px-4 bg-[#9E1B1E] hover:bg-[#7A1215] text-white text-xs font-semibold uppercase tracking-wider rounded-sm cursor-pointer whitespace-nowrap transition-colors"
+          >
+            <Plus className="w-4 h-4" />
+            <span>Thêm sản phẩm mới</span>
+          </button>
+        </div>
       </div>
 
       {/* Shared Full-width Search & Filter Toolbar */}
@@ -590,6 +648,45 @@ export function AdminProducts() {
                     }
                     placeholder="Để trống nếu không giảm giá"
                     className="w-full h-10 px-3 text-sm border border-[#E5E2DC] rounded-sm focus:border-[#9E1B1E] focus:outline-none"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-[#1A1A18] mb-1">
+                    Số lượng tồn kho
+                  </label>
+                  <input
+                    type="number"
+                    min="0"
+                    value={editing.stockQuantity ?? (editing.inStock ? 10 : 0)}
+                    onChange={(e) => {
+                      const qty = Math.max(0, Number(e.target.value) || 0);
+                      setEditing({
+                        ...editing,
+                        stockQuantity: qty,
+                        inStock: qty > 0,
+                      });
+                    }}
+                    className="w-full h-10 px-3 text-sm border border-[#E5E2DC] rounded-sm focus:border-[#9E1B1E] focus:outline-none tabular-nums"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-[#1A1A18] mb-1">
+                    Giá vốn nhập gần nhất (VNĐ)
+                  </label>
+                  <input
+                    type="number"
+                    min="0"
+                    value={editing.costPrice || ''}
+                    onChange={(e) =>
+                      setEditing({
+                        ...editing,
+                        costPrice: e.target.value ? Number(e.target.value) : 0,
+                      })
+                    }
+                    placeholder="Tự cập nhật khi lập phiếu nhập kho"
+                    className="w-full h-10 px-3 text-sm border border-[#E5E2DC] rounded-sm focus:border-[#9E1B1E] focus:outline-none tabular-nums"
                   />
                 </div>
 
@@ -989,6 +1086,16 @@ export function AdminProducts() {
           }}
         />
       )}
+
+      <ExcelExportModal
+        isOpen={exportOpen}
+        onClose={() => setExportOpen(false)}
+        title="Kết xuất Danh sách Sản phẩm & Tồn kho"
+        sheetName="SanPham"
+        fileNamePrefix="VPhone_San_Pham_Ton_Kho"
+        data={products}
+        fields={exportFields}
+      />
     </div>
   );
 }

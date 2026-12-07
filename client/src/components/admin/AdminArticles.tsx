@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
-import { Eye, EyeOff, Pencil, Plus, Trash2, X } from 'lucide-react';
+import { Eye, EyeOff, FileSpreadsheet, Pencil, Plus, Trash2, X } from 'lucide-react';
 import { apiGetArticles, apiSaveArticle, apiDeleteArticle } from '../../api';
 import type { Article, SortDirection } from '../../types/cms';
 import { SmartImage } from '../SmartImage';
@@ -8,6 +8,8 @@ import { SearchFilterBar } from '../common/SearchFilterBar';
 import { MediaPickerField } from '../common/MediaPickerField';
 import { SearchableCreatableSelect, SelectOption } from '../common/SearchableCreatableSelect';
 import { RichTextEditor } from '../common/RichTextEditor';
+import { ExcelExportModal } from '../common/ExcelExportModal';
+import type { ExcelFieldDef } from '../../utils/excelExport';
 
 function toSlug(text: string): string {
   return text
@@ -57,6 +59,22 @@ export function AdminArticles() {
   const [contentText, setContentText] = useState('');
   const [isSaving, setIsSaving] = useState(false);
   const [deletingArticle, setDeletingArticle] = useState<Article | null>(null);
+  const [exportOpen, setExportOpen] = useState(false);
+
+  const exportFields = useMemo<ExcelFieldDef<Article>[]>(
+    () => [
+      { key: 'stt', label: 'STT', type: 'number', width: 55, getValue: (_, i) => i + 1 },
+      { key: 'title', label: 'Tiêu đề bài viết', width: 280, getValue: (a) => a.title },
+      { key: 'slug', label: 'Đường dẫn (Slug)', width: 220, defaultSelected: false, getValue: (a) => a.slug || '' },
+      { key: 'category', label: 'Chuyên mục', width: 150, getValue: (a) => a.category },
+      { key: 'author', label: 'Tác giả', width: 160, getValue: (a) => a.author },
+      { key: 'publishedAt', label: 'Ngày đăng', width: 120, getValue: (a) => a.publishedAt },
+      { key: 'readTime', label: 'Thời lượng đọc', width: 110, defaultSelected: false, getValue: (a) => a.readTime },
+      { key: 'isVisible', label: 'Trạng thái', width: 125, getValue: (a) => (a.isVisible ? 'Đang hiển thị' : 'Đang ẩn') },
+      { key: 'excerpt', label: 'Tóm tắt bài viết', width: 320, getValue: (a) => a.excerpt },
+    ],
+    []
+  );
 
   const fetchArticles = useCallback(async () => {
     setIsLoading(true);
@@ -284,14 +302,24 @@ export function AdminArticles() {
             Quản lý các bài viết chuyên sâu về công nghệ và trên tay các dòng flagship mới nhất
           </p>
         </div>
-        <button
-          type="button"
-          onClick={openNew}
-          className="inline-flex items-center gap-2 h-9 px-4 bg-[#9E1B1E] hover:bg-[#7A1215] text-white text-xs font-semibold uppercase tracking-wider rounded-sm cursor-pointer whitespace-nowrap shrink-0 transition-colors"
-        >
-          <Plus className="w-4 h-4" />
-          <span>Viết bài mới</span>
-        </button>
+        <div className="flex items-center gap-2 shrink-0">
+          <button
+            type="button"
+            onClick={() => setExportOpen(true)}
+            className="inline-flex items-center gap-1.5 h-9 px-3.5 bg-white border border-[#E5E2DC] hover:border-[#1A1A18] text-[#1A1A18] text-xs font-semibold rounded-sm cursor-pointer whitespace-nowrap transition-colors"
+          >
+            <FileSpreadsheet className="w-4 h-4 text-[#1F7A53]" />
+            <span>Kết xuất Excel</span>
+          </button>
+          <button
+            type="button"
+            onClick={openNew}
+            className="inline-flex items-center gap-2 h-9 px-4 bg-[#9E1B1E] hover:bg-[#7A1215] text-white text-xs font-semibold uppercase tracking-wider rounded-sm cursor-pointer whitespace-nowrap transition-colors"
+          >
+            <Plus className="w-4 h-4" />
+            <span>Viết bài mới</span>
+          </button>
+        </div>
       </div>
 
       {/* Full-width Search Filter Bar */}
@@ -511,6 +539,16 @@ export function AdminArticles() {
           </div>
         </div>
       )}
+
+      <ExcelExportModal
+        isOpen={exportOpen}
+        onClose={() => setExportOpen(false)}
+        title="Kết xuất Danh sách Bài viết Tạp chí"
+        sheetName="TapChi"
+        fileNamePrefix="VPhone_Tap_Chi_Cong_Nghe"
+        data={articles}
+        fields={exportFields}
+      />
     </div>
   );
 }

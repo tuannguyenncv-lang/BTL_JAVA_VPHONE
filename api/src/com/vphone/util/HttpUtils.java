@@ -65,16 +65,26 @@ public class HttpUtils {
         return map;
     }
 
-    public static String getSessionToken(HttpExchange ex) {
+    public static String getCookieValue(HttpExchange ex, String cookieName) {
         String cookie = ex.getRequestHeaders().getFirst("Cookie");
         if (cookie != null) {
             for (String part : cookie.split(";")) {
-                String[] kv = part.trim().split("=");
-                if (kv.length == 2 && "admin_session".equals(kv[0])) {
-                    return kv[1];
+                int idx = part.indexOf('=');
+                if (idx > 0) {
+                    String k = part.substring(0, idx).trim();
+                    String v = part.substring(idx + 1).trim();
+                    if (cookieName.equals(k)) {
+                        return v;
+                    }
                 }
             }
         }
+        return null;
+    }
+
+    public static String getSessionToken(HttpExchange ex) {
+        String token = getCookieValue(ex, "admin_session");
+        if (token != null) return token;
         String auth = ex.getRequestHeaders().getFirst("Authorization");
         if (auth != null && auth.startsWith("Bearer ")) {
             return auth.substring(7);

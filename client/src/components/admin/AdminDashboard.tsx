@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
 import { NavLink, Outlet, useNavigate, Link } from 'react-router-dom';
 import {
+  Building2,
+  ClipboardList,
   ExternalLink,
   FileText,
   Film,
@@ -21,6 +23,8 @@ import { FileManagerDrawer } from '../common/FileManagerDrawer';
 const NAV_ITEMS = [
   { to: '/admin/dashboard', label: 'Tổng quan', icon: LayoutDashboard },
   { to: '/admin/products', label: 'Sản phẩm & Phụ kiện', icon: Package },
+  { to: '/admin/suppliers', label: 'Nhà cung cấp', icon: Building2 },
+  { to: '/admin/imports', label: 'Phiếu nhập kho', icon: ClipboardList },
   { to: '/admin/brands', label: 'Danh mục hãng', icon: Layers },
   { to: '/admin/hero-video', label: 'Hero & Video', icon: Film },
   { to: '/admin/articles', label: 'Tạp chí Công nghệ', icon: FileText },
@@ -40,9 +44,9 @@ export function AdminDashboard() {
   };
 
   return (
-    <div className="min-h-screen bg-[#F9F8F6] text-[#1A1A18] flex w-full">
+    <div className="h-screen overflow-hidden bg-[#F9F8F6] text-[#1A1A18] flex w-full">
       {/* Desktop Sidebar */}
-      <aside className="hidden lg:flex w-64 shrink-0 bg-white border-r border-[#E5E2DC] flex-col justify-between">
+      <aside className="hidden lg:flex w-64 shrink-0 h-full overflow-y-auto bg-white border-r border-[#E5E2DC] flex-col justify-between z-30">
         <div>
           <div className="h-16 px-6 border-b border-[#E5E2DC] flex items-center justify-between">
             <Link
@@ -175,9 +179,9 @@ export function AdminDashboard() {
       )}
 
       {/* Main Content Area */}
-      <div className="flex-1 min-w-0 flex flex-col">
+      <div className="flex-1 min-w-0 h-full flex flex-col overflow-hidden">
         {/* Top Header */}
-        <header className="h-16 bg-white border-b border-[#E5E2DC] px-4 sm:px-8 flex items-center justify-between gap-4">
+        <header className="shrink-0 z-30 h-16 bg-white border-b border-[#E5E2DC] px-4 sm:px-8 flex items-center justify-between gap-4">
           <div className="flex items-center gap-3 min-w-0">
             <button
               type="button"
@@ -232,7 +236,7 @@ export function AdminDashboard() {
         </header>
 
         {/* Full-width Main Area with Outlet */}
-        <main className="flex-1 p-4 sm:p-8 w-full">
+        <main className="flex-1 overflow-y-auto p-4 sm:p-8 w-full">
           <Outlet />
         </main>
       </div>

@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
-import { Eye, EyeOff, Pencil, Plus, Trash2, X } from 'lucide-react';
+import { Eye, EyeOff, FileSpreadsheet, Pencil, Plus, Trash2, X } from 'lucide-react';
 import { apiGetBrands, apiSaveBrand, apiDeleteBrand } from '../../api';
 import type { BrandCategory, ProductCategory } from '../../types/cms';
 import { SmartImage } from '../SmartImage';
@@ -7,6 +7,8 @@ import { DataTable, DataTableColumn } from '../common/DataTable';
 import { SearchFilterBar } from '../common/SearchFilterBar';
 import { MediaPickerField } from '../common/MediaPickerField';
 import { SearchableCreatableSelect, SelectOption } from '../common/SearchableCreatableSelect';
+import { ExcelExportModal } from '../common/ExcelExportModal';
+import type { ExcelFieldDef } from '../../utils/excelExport';
 
 const EMPTY_BRAND: BrandCategory = {
   id: '',
@@ -24,6 +26,20 @@ export function AdminBrands() {
   const [editing, setEditing] = useState<BrandCategory | null>(null);
   const [isSaving, setIsSaving] = useState(false);
   const [deletingBrand, setDeletingBrand] = useState<BrandCategory | null>(null);
+  const [exportOpen, setExportOpen] = useState(false);
+
+  const exportFields = useMemo<ExcelFieldDef<BrandCategory>[]>(
+    () => [
+      { key: 'stt', label: 'STT', type: 'number', width: 55, getValue: (_, i) => i + 1 },
+      { key: 'id', label: 'Mã thương hiệu', width: 140, getValue: (b) => b.id },
+      { key: 'name', label: 'Tên thương hiệu', width: 200, getValue: (b) => b.name },
+      { key: 'subtitle', label: 'Khẩu hiệu / Dòng máy', width: 240, getValue: (b) => b.subtitle },
+      { key: 'categoryKey', label: 'Mã danh mục liên kết', width: 140, getValue: (b) => b.categoryKey },
+      { key: 'isVisible', label: 'Trạng thái hiển thị', width: 140, getValue: (b) => (b.isVisible ? 'Đang hiển thị' : 'Đang ẩn') },
+      { key: 'image', label: 'Đường dẫn ảnh', width: 260, defaultSelected: false, getValue: (b) => b.image },
+    ],
+    []
+  );
 
   const fetchBrands = useCallback(async () => {
     setIsLoading(true);
@@ -216,14 +232,24 @@ export function AdminBrands() {
             Quản lý các khối thương hiệu chính hãng hiển thị trên trang chủ Storefront
           </p>
         </div>
-        <button
-          type="button"
-          onClick={openNew}
-          className="inline-flex items-center gap-2 h-9 px-4 bg-[#9E1B1E] hover:bg-[#7A1215] text-white text-xs font-semibold uppercase tracking-wider rounded-sm cursor-pointer whitespace-nowrap shrink-0 transition-colors"
-        >
-          <Plus className="w-4 h-4" />
-          <span>Thêm thương hiệu mới</span>
-        </button>
+        <div className="flex items-center gap-2 shrink-0">
+          <button
+            type="button"
+            onClick={() => setExportOpen(true)}
+            className="inline-flex items-center gap-1.5 h-9 px-3.5 bg-white border border-[#E5E2DC] hover:border-[#1A1A18] text-[#1A1A18] text-xs font-semibold rounded-sm cursor-pointer whitespace-nowrap transition-colors"
+          >
+            <FileSpreadsheet className="w-4 h-4 text-[#1F7A53]" />
+            <span>Kết xuất Excel</span>
+          </button>
+          <button
+            type="button"
+            onClick={openNew}
+            className="inline-flex items-center gap-2 h-9 px-4 bg-[#9E1B1E] hover:bg-[#7A1215] text-white text-xs font-semibold uppercase tracking-wider rounded-sm cursor-pointer whitespace-nowrap transition-colors"
+          >
+            <Plus className="w-4 h-4" />
+            <span>Thêm thương hiệu mới</span>
+          </button>
+        </div>
       </div>
 
       {/* Full-width Search Filter Bar */}
@@ -377,6 +403,16 @@ export function AdminBrands() {
           </div>
         </div>
       )}
+
+      <ExcelExportModal
+        isOpen={exportOpen}
+        onClose={() => setExportOpen(false)}
+        title="Kết xuất Danh mục Thương hiệu"
+        sheetName="ThuongHieu"
+        fileNamePrefix="VPhone_Thuong_Hieu"
+        data={filteredBrands}
+        fields={exportFields}
+      />
     </div>
   );
 }

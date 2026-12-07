@@ -19,6 +19,7 @@ public class OrderDao {
         Map<String, Object> o = new HashMap<>();
         o.put("id", rs.getString("id"));
         o.put("orderCode", rs.getString("order_code"));
+        o.put("customerId", rs.getString("customer_id"));
         o.put("customerName", rs.getString("customer_name"));
         o.put("customerPhone", rs.getString("customer_phone"));
         o.put("customerAddress", rs.getString("customer_address"));
@@ -67,6 +68,29 @@ public class OrderDao {
         return list;
     }
 
+    public List<Map<String, Object>> findByCustomer(String customerId, String phone) throws SQLException {
+        String cleanPhone = phone != null ? phone.replaceAll("[^0-9]", "") : "";
+        String sql = """
+            SELECT * FROM orders
+            WHERE customer_id = ?
+               OR (? != '' AND REPLACE(REPLACE(REPLACE(customer_phone, ' ', ''), '.', ''), '-', '') = ?)
+            ORDER BY created_at DESC
+        """;
+        List<Map<String, Object>> list = new ArrayList<>();
+        Connection c = DatabaseConfig.getConnection();
+        try (PreparedStatement ps = c.prepareStatement(sql)) {
+            ps.setString(1, customerId);
+            ps.setString(2, cleanPhone);
+            ps.setString(3, cleanPhone);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    list.add(mapOrderRow(rs));
+                }
+            }
+        }
+        return list;
+    }
+
     public Map<String, Object> findByOrderCode(String orderCode) throws SQLException {
         if (orderCode == null || orderCode.isBlank()) return null;
         String cleanInput = orderCode.replaceAll("[^A-Za-z0-9]", "").toUpperCase();
@@ -88,12 +112,13 @@ public class OrderDao {
         Connection c = DatabaseConfig.getConnection();
         String sql = """
             INSERT INTO orders (
-                id, order_code, customer_name, customer_phone, customer_address,
+                id, order_code, customer_id, customer_name, customer_phone, customer_address,
                 payment_method, shipping_method, payment_status, payment_ref, paid_at,
                 note, items_json, subtotal, shipping_fee, total_amount, status, created_at
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             ON CONFLICT(id) DO UPDATE SET
                 status = excluded.status,
+                customer_id = COALESCE(excluded.customer_id, orders.customer_id),
                 customer_name = excluded.customer_name,
                 customer_phone = excluded.customer_phone,
                 customer_address = excluded.customer_address,
@@ -106,21 +131,22 @@ public class OrderDao {
         try (PreparedStatement ps = c.prepareStatement(sql)) {
             ps.setString(1, (String) o.get("id"));
             ps.setString(2, (String) o.get("orderCode"));
-            ps.setString(3, (String) o.get("customerName"));
-            ps.setString(4, (String) o.get("customerPhone"));
-            ps.setString(5, (String) o.get("customerAddress"));
-            ps.setString(6, (String) o.get("paymentMethod"));
-            ps.setString(7, (String) o.getOrDefault("shippingMethod", "Giao hỏa tốc 2H"));
-            ps.setString(8, (String) o.getOrDefault("paymentStatus", "UNPAID"));
-            ps.setString(9, (String) o.get("paymentRef"));
-            ps.setString(10, (String) o.get("paidAt"));
-            ps.setString(11, (String) o.get("note"));
-            ps.setString(12, JsonUtils.toJson(o.get("items")));
-            ps.setLong(13, ((Number) o.getOrDefault("subtotal", 0L)).longValue());
-            ps.setLong(14, ((Number) o.getOrDefault("shippingFee", 0L)).longValue());
-            ps.setLong(15, ((Number) o.getOrDefault("totalAmount", 0L)).longValue());
-            ps.setString(16, (String) o.getOrDefault("status", "Chờ xác nhận"));
-            ps.setString(17, o.containsKey("createdAt") && o.get("createdAt") != null ? (String) o.get("createdAt") : Instant.now().toString());
+            ps.setString(3, (String) o.get("customerId"));
+            ps.setString(4, (String) o.get("customerName"));
+            ps.setString(5, (String) o.get("customerPhone"));
+            ps.setString(6, (String) o.get("customerAddress"));
+            ps.setString(7, (String) o.get("paymentMethod"));
+            ps.setString(8, (String) o.getOrDefault("shippingMethod", "Giao hỏa tốc 2H"));
+            ps.setString(9, (String) o.getOrDefault("paymentStatus", "UNPAID"));
+            ps.setString(10, (String) o.get("paymentRef"));
+            ps.setString(11, (String) o.get("paidAt"));
+            ps.setString(12, (String) o.get("note"));
+            ps.setString(13, JsonUtils.toJson(o.get("items")));
+            ps.setLong(14, ((Number) o.getOrDefault("subtotal", 0L)).longValue());
+            ps.setLong(15, ((Number) o.getOrDefault("shippingFee", 0L)).longValue());
+            ps.setLong(16, ((Number) o.getOrDefault("totalAmount", 0L)).longValue());
+            ps.setString(17, (String) o.getOrDefault("status", "Chờ xác nhận"));
+            ps.setString(18, o.containsKey("createdAt") && o.get("createdAt") != null ? (String) o.get("createdAt") : Instant.now().toString());
             ps.executeUpdate();
         }
     }

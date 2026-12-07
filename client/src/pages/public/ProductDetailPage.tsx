@@ -23,6 +23,7 @@ import { FloatingContact } from '../../components/storefront/FloatingContact';
 import { SearchOverlay } from '../../components/storefront/SearchOverlay';
 import { CartDrawer } from '../../components/storefront/CartDrawer';
 import { BookingModal, PolicyModal } from '../../components/storefront/StorefrontModals';
+import { CustomerModals } from '../../components/storefront/CustomerModals';
 import { ProductCard } from '../../components/storefront/ProductCard';
 import { SmartImage } from '../../components/SmartImage';
 import { SmoothScrollProvider } from '../../components/SmoothScrollProvider';
@@ -502,6 +503,7 @@ export function ProductDetailPage() {
       <CartDrawer />
       <BookingModal />
       <PolicyModal />
+      <CustomerModals />
     </div>
     </SmoothScrollProvider>
   );
