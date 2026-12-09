@@ -4,6 +4,7 @@ import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpHandler;
 import com.sun.net.httpserver.HttpServer;
 import com.vphone.config.DatabaseConfig;
+import com.vphone.controller.AdminCustomerController;
 import com.vphone.controller.AppearanceController;
 import com.vphone.controller.AppointmentController;
 import com.vphone.controller.ArticleController;
@@ -75,6 +76,7 @@ public class VPhoneServer {
         private final PublicStorefrontController publicStorefrontController = new PublicStorefrontController();
         private final SupplierController supplierController = new SupplierController();
         private final ImportReceiptController importReceiptController = new ImportReceiptController();
+        private final AdminCustomerController adminCustomerController = new AdminCustomerController();
 
         @Override
         public void handle(HttpExchange ex) throws IOException {
@@ -184,6 +186,12 @@ public class VPhoneServer {
                 // Import Receipts module
                 if (path.startsWith("/api/imports")) {
                     importReceiptController.handle(ex, path, method, qMap);
+                    return;
+                }
+
+                // Admin Customer / User Management module
+                if (path.startsWith("/api/admin/customers")) {
+                    adminCustomerController.handle(ex, path, method, qMap);
                     return;
                 }
 

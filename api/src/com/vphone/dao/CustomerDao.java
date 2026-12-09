@@ -7,6 +7,7 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.Instant;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 public class CustomerDao {
@@ -141,6 +142,82 @@ public class CustomerDao {
             ps.executeUpdate();
         }
         return findById(id);
+    }
+
+    public List<Map<String, Object>> listAll(String search) throws SQLException {
+        Connection c = DatabaseConfig.getConnection();
+        String kw = search == null ? "" : search.trim().toLowerCase();
+        String sql = """
+            SELECT c.*, (SELECT COUNT(*) FROM orders o WHERE o.customer_id = c.id OR o.customer_phone = c.phone) AS order_count
+            FROM customers c
+            WHERE (? = '' OR LOWER(c.full_name) LIKE ? OR LOWER(c.phone) LIKE ? OR LOWER(COALESCE(c.email, '')) LIKE ?)
+            ORDER BY c.created_at DESC
+        """;
+        List<Map<String, Object>> list = new java.util.ArrayList<>();
+        try (PreparedStatement ps = c.prepareStatement(sql)) {
+            String like = "%" + kw + "%";
+            ps.setString(1, kw);
+            ps.setString(2, like);
+            ps.setString(3, like);
+            ps.setString(4, like);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    Map<String, Object> row = mapCustomerRow(rs, false);
+                    row.put("orderCount", rs.getInt("order_count"));
+                    list.add(row);
+                }
+            }
+        }
+        return list;
+    }
+
+    public Map<String, Object> updateByAdmin(String id, String fullName, String phone, String email, String address, String passwordHash) throws SQLException {
+        String now = Instant.now().toString();
+        Connection c = DatabaseConfig.getConnection();
+        if (passwordHash != null && !passwordHash.isBlank()) {
+            String sql = """
+                UPDATE customers
+                SET full_name = ?, phone = ?, email = ?, address = ?, password_hash = ?, updated_at = ?
+                WHERE id = ?
+            """;
+            try (PreparedStatement ps = c.prepareStatement(sql)) {
+                ps.setString(1, fullName);
+                ps.setString(2, phone);
+                ps.setString(3, email);
+                ps.setString(4, address);
+                ps.setString(5, passwordHash);
+                ps.setString(6, now);
+                ps.setString(7, id);
+                ps.executeUpdate();
+            }
+        } else {
+            updateProfile(id, fullName, phone, email, address);
+        }
+        return findById(id);
+    }
+
+    public boolean deleteById(String id) throws SQLException {
+        Connection c = DatabaseConfig.getConnection();
+        try (PreparedStatement ps1 = c.prepareStatement("DELETE FROM customer_sessions WHERE customer_id = ?")) {
+            ps1.setString(1, id);
+            ps1.executeUpdate();
+        }
+        try (PreparedStatement ps2 = c.prepareStatement("DELETE FROM customers WHERE id = ?")) {
+            ps2.setString(1, id);
+            return ps2.executeUpdate() > 0;
+        }
+    }
+
+    public void updatePassword(String id, String passwordHash) throws SQLException {
+        String now = Instant.now().toString();
+        Connection c = DatabaseConfig.getConnection();
+        String sql = "UPDATE customers SET password_hash = ?, updated_at = ? WHERE id = ?";
+        try (PreparedStatement ps = c.prepareStatement(sql)) {
+            ps.setString(1, passwordHash);
+            ps.setString(2, now);
+            ps.setString(3, id);
+            ps.executeUpdate();
+        }
     }
 
     public void saveSession(String token, String customerId, long expiresAt) throws SQLException {

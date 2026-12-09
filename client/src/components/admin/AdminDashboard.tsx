@@ -15,6 +15,7 @@ import {
   Settings,
   ShoppingCart,
   UserCheck,
+  Users,
   X,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
@@ -29,6 +30,7 @@ const NAV_ITEMS = [
   { to: '/admin/hero-video', label: 'Hero & Video', icon: Film },
   { to: '/admin/articles', label: 'Tạp chí Công nghệ', icon: FileText },
   { to: '/admin/orders', label: 'Đơn hàng & Lịch hẹn', icon: ShoppingCart },
+  { to: '/admin/customers', label: 'Người dùng', icon: Users },
   { to: '/admin/settings', label: 'Thông tin cửa hàng', icon: Settings },
 ];
 

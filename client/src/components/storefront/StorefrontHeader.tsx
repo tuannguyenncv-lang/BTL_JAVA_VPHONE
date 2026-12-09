@@ -249,7 +249,7 @@ export function StorefrontHeader() {
                       type="button"
                       onClick={() => {
                         setUserMenuOpen(false);
-                        openAuthModal('login');
+                        routerNavigate('/admin/login');
                       }}
                       className="w-full px-4 py-2.5 text-left text-xs font-semibold text-[#1A1A18] hover:bg-[#F9F8F6] hover:text-[#9E1B1E] flex items-center gap-2.5 cursor-pointer"
                     >
@@ -260,7 +260,7 @@ export function StorefrontHeader() {
                       type="button"
                       onClick={() => {
                         setUserMenuOpen(false);
-                        openAuthModal('register');
+                        routerNavigate('/admin/login?mode=register');
                       }}
                       className="w-full px-4 py-2.5 text-left text-xs font-semibold text-[#1A1A18] hover:bg-[#F9F8F6] hover:text-[#9E1B1E] flex items-center gap-2.5 cursor-pointer"
                     >
@@ -363,7 +363,7 @@ export function StorefrontHeader() {
                 type="button"
                 onClick={() => {
                   setMobileMenuOpen(false);
-                  openAuthModal('login');
+                  routerNavigate('/admin/login');
                 }}
                 className="flex-1 py-2 text-xs font-semibold bg-[#9E1B1E] text-white rounded-sm"
               >
@@ -373,7 +373,7 @@ export function StorefrontHeader() {
                 type="button"
                 onClick={() => {
                   setMobileMenuOpen(false);
-                  openAuthModal('register');
+                  routerNavigate('/admin/login?mode=register');
                 }}
                 className="flex-1 py-2 text-xs font-semibold border border-[#1A1A18] text-[#1A1A18] rounded-sm"
               >

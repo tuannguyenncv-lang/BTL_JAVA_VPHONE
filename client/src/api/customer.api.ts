@@ -60,3 +60,74 @@ export async function apiCustomerGetOrders(): Promise<{
   return request<Order[]>('/api/customer/orders');
 }
 
+export interface AdminCustomerDto extends CustomerProfile {
+  orderCount?: number;
+}
+
+export async function apiAdminGetCustomers(search = ''): Promise<{
+  success: boolean;
+  data?: AdminCustomerDto[];
+  total?: number;
+  error?: string;
+}> {
+  const qs = search.trim() ? `?search=${encodeURIComponent(search.trim())}` : '';
+  return request<AdminCustomerDto[]>(`/api/admin/customers${qs}`);
+}
+
+export async function apiAdminCreateCustomer(payload: {
+  fullName: string;
+  phone: string;
+  email?: string;
+  address?: string;
+  password: string;
+}): Promise<{ success: boolean; data?: AdminCustomerDto; error?: string }> {
+  return request<AdminCustomerDto>('/api/admin/customers', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function apiAdminUpdateCustomer(
+  id: string,
+  payload: {
+    fullName: string;
+    phone: string;
+    email?: string;
+    address?: string;
+    password?: string;
+  },
+): Promise<{ success: boolean; data?: AdminCustomerDto; error?: string }> {
+  return request<AdminCustomerDto>(`/api/admin/customers/${encodeURIComponent(id)}`, {
+    method: 'PUT',
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function apiAdminDeleteCustomer(id: string): Promise<{ success: boolean; error?: string }> {
+  return request(`/api/admin/customers/${encodeURIComponent(id)}`, {
+    method: 'DELETE',
+  });
+}
+
+export async function apiCustomerForgotRequest(identifier: string): Promise<{
+  success: boolean;
+  data?: { maskedEmail?: string; code: string; message: string };
+  error?: string;
+}> {
+  return request('/api/customer/forgot-password/request', {
+    method: 'POST',
+    body: JSON.stringify({ identifier }),
+  });
+}
+
+export async function apiCustomerForgotReset(
+  identifier: string,
+  code: string,
+  newPassword: string,
+): Promise<{ success: boolean; message?: string; error?: string }> {
+  return request('/api/customer/forgot-password/reset', {
+    method: 'POST',
+    body: JSON.stringify({ identifier, code, newPassword }),
+  });
+}
+

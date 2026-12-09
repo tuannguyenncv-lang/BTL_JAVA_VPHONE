@@ -1,5 +1,6 @@
 import React, { createContext, useCallback, useContext, useEffect, useRef } from 'react';
 import Lenis from 'lenis';
+import 'lenis/dist/lenis.css';
 
 interface SmoothScrollContextValue {
   scrollToTarget: (target: string | number) => void;
@@ -31,33 +32,20 @@ export function SmoothScrollProvider({
       return;
     }
 
-    const prefersReducedMotion =
-      typeof window !== 'undefined' &&
-      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-    if (prefersReducedMotion) return;
-
     const lenis = new Lenis({
-      lerp: 0.085,
-      duration: 1.25,
-      easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
+      lerp: 0.065,
       smoothWheel: true,
-      wheelMultiplier: 1.15,
-      touchMultiplier: 1.5,
+      wheelMultiplier: 1.0,
+      touchMultiplier: 1.4,
       syncTouch: true,
+      autoRaf: true,
+      autoResize: true,
+      respectReducedMotion: false,
     });
 
     lenisRef.current = lenis;
 
-    let rafId = 0;
-    const raf = (time: number) => {
-      lenis.raf(time);
-      rafId = requestAnimationFrame(raf);
-    };
-    rafId = requestAnimationFrame(raf);
-
     return () => {
-      cancelAnimationFrame(rafId);
       lenis.destroy();
       lenisRef.current = null;
     };
@@ -76,7 +64,10 @@ export function SmoothScrollProvider({
   const scrollToTarget = useCallback((target: string | number) => {
     const lenis = lenisRef.current;
     if (lenis) {
-      lenis.scrollTo(target, { offset: -72, duration: 1.0 });
+      lenis.scrollTo(target, {
+        offset: typeof target === 'string' ? -72 : 0,
+        duration: 1.15,
+      });
       return;
     }
 

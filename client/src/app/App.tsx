@@ -29,6 +29,7 @@ import { AdminBrands } from '../components/admin/AdminBrands';
 import { AdminHeroVideo } from '../components/admin/AdminHeroVideo';
 import { AdminArticles } from '../components/admin/AdminArticles';
 import { AdminOrders } from '../components/admin/AdminOrders';
+import { AdminCustomers } from '../components/admin/AdminCustomers';
 import { AdminSettings } from '../components/admin/AdminSettings';
 import { AdminSuppliers } from '../components/admin/AdminSuppliers';
 import { AdminImports } from '../components/admin/AdminImports';
@@ -105,6 +106,7 @@ export default function App() {
               <Route path="hero-video" element={<AdminHeroVideo />} />
               <Route path="articles" element={<AdminArticles />} />
               <Route path="orders" element={<AdminOrders />} />
+              <Route path="customers" element={<AdminCustomers />} />
               <Route path="settings" element={<AdminSettings />} />
               <Route path="*" element={<Navigate to="dashboard" replace />} />
             </Route>

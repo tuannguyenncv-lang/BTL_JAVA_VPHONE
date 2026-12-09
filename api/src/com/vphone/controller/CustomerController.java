@@ -27,6 +27,10 @@ public class CustomerController {
             handleUpdateProfile(ex);
         } else if ("/api/customer/orders".equals(path) && "GET".equalsIgnoreCase(method)) {
             handleGetOrders(ex);
+        } else if ("/api/customer/forgot-password/request".equals(path) && "POST".equalsIgnoreCase(method)) {
+            handleForgotRequest(ex);
+        } else if ("/api/customer/forgot-password/reset".equals(path) && "POST".equalsIgnoreCase(method)) {
+            handleForgotReset(ex);
         } else {
             HttpUtils.sendJson(ex, 404, Map.of("success", false, "error", "Endpoint không tồn tại"));
         }
@@ -99,6 +103,32 @@ public class CustomerController {
         }
         List<Map<String, Object>> orders = customerService.getOrdersForCustomer(customer);
         HttpUtils.sendJson(ex, 200, Map.of("success", true, "data", orders, "total", orders.size()));
+    }
+
+    @SuppressWarnings("unchecked")
+    private void handleForgotRequest(HttpExchange ex) throws IOException, SQLException {
+        try {
+            Map<String, Object> body = JsonUtils.fromJson(HttpUtils.readBody(ex), Map.class);
+            String identifier = body == null ? "" : String.valueOf(body.getOrDefault("identifier", ""));
+            Map<String, Object> data = customerService.requestPasswordReset(identifier);
+            HttpUtils.sendJson(ex, 200, Map.of("success", true, "data", data));
+        } catch (IllegalArgumentException err) {
+            HttpUtils.sendJson(ex, 400, Map.of("success", false, "error", err.getMessage()));
+        }
+    }
+
+    @SuppressWarnings("unchecked")
+    private void handleForgotReset(HttpExchange ex) throws IOException, SQLException {
+        try {
+            Map<String, Object> body = JsonUtils.fromJson(HttpUtils.readBody(ex), Map.class);
+            String identifier = body == null ? "" : String.valueOf(body.getOrDefault("identifier", ""));
+            String code = body == null ? "" : String.valueOf(body.getOrDefault("code", ""));
+            String newPassword = body == null ? "" : String.valueOf(body.getOrDefault("newPassword", ""));
+            customerService.resetPassword(identifier, code, newPassword);
+            HttpUtils.sendJson(ex, 200, Map.of("success", true, "message", "Đặt lại mật khẩu thành công."));
+        } catch (IllegalArgumentException err) {
+            HttpUtils.sendJson(ex, 400, Map.of("success", false, "error", err.getMessage()));
+        }
     }
 }
 

@@ -1,16 +1,26 @@
-import React, { useState } from 'react';
-import { Calendar, MessageSquare, Phone, X } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import { ArrowUp, Calendar, MessageSquare, Phone, X } from 'lucide-react';
 import { useStore } from '../../context/StoreContext';
 import { normalizeStoreInfo } from '../../utils/storefrontDefaults';
+import { useSmoothScroll } from '../SmoothScrollProvider';
 
 export function FloatingContact() {
   const { cmsState, setIsBookingOpen } = useStore();
+  const { scrollToTarget } = useSmoothScroll();
   const [open, setOpen] = useState(false);
+  const [showGoTop, setShowGoTop] = useState(false);
+
+  useEffect(() => {
+    const onScroll = () => {
+      setShowGoTop(window.scrollY > 320);
+    };
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
 
   const info = normalizeStoreInfo(cmsState.storeInfo);
   const { floatingConfig } = info;
-
-  if (!floatingConfig.isVisible) return null;
 
   const zaloOrMailHref = floatingConfig.zaloUrl
     ? floatingConfig.zaloUrl
@@ -18,7 +28,7 @@ export function FloatingContact() {
 
   return (
     <div className="fixed bottom-5 right-5 z-30 flex flex-col items-end gap-2">
-      {open && (
+      {floatingConfig.isVisible && open && (
         <div
           role="dialog"
           aria-label="Liên hệ nhanh VPhone"
@@ -80,18 +90,36 @@ export function FloatingContact() {
         </div>
       )}
 
-      <button
-        type="button"
-        onClick={() => setOpen((v) => !v)}
-        aria-label="Liên hệ nhanh Hotline hoặc Zalo"
-        aria-expanded={open}
-        className="inline-flex items-center justify-center gap-2 h-10 px-3 sm:px-3.5 bg-[#1A1A18] hover:bg-[#9E1B1E] text-white border border-white/15 shadow-md rounded-sm transition-colors cursor-pointer whitespace-nowrap"
-      >
-        <Phone className="w-4 h-4 shrink-0" />
-        <span className="hidden sm:inline text-[11px] font-semibold tracking-wider uppercase">
-          {floatingConfig.buttonLabel}
-        </span>
-      </button>
+      <div className="flex items-center gap-2">
+        <button
+          type="button"
+          onClick={() => scrollToTarget(0)}
+          aria-label="Lên đầu trang"
+          title="Lên đầu trang"
+          className={`inline-flex items-center justify-center w-10 h-10 bg-white hover:bg-[#9E1B1E] text-[#1A1A18] hover:text-white border border-[#E5E2DC] shadow-md rounded-sm transition-all duration-300 cursor-pointer ${
+            showGoTop
+              ? 'opacity-100 translate-y-0 pointer-events-auto'
+              : 'opacity-0 translate-y-2 pointer-events-none'
+          }`}
+        >
+          <ArrowUp className="w-4 h-4" />
+        </button>
+
+        {floatingConfig.isVisible && (
+          <button
+            type="button"
+            onClick={() => setOpen((v) => !v)}
+            aria-label="Liên hệ nhanh Hotline hoặc Zalo"
+            aria-expanded={open}
+            className="inline-flex items-center justify-center gap-2 h-10 px-3 sm:px-3.5 bg-[#1A1A18] hover:bg-[#9E1B1E] text-white border border-white/15 shadow-md rounded-sm transition-colors cursor-pointer whitespace-nowrap"
+          >
+            <Phone className="w-4 h-4 shrink-0" />
+            <span className="hidden sm:inline text-[11px] font-semibold tracking-wider uppercase">
+              {floatingConfig.buttonLabel}
+            </span>
+          </button>
+        )}
+      </div>
     </div>
   );
 }
