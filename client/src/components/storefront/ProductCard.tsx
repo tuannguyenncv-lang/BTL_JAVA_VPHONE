@@ -6,6 +6,7 @@ import { useStore } from '../../context/StoreContext';
 import {
   computeVariantPrice,
   formatVND,
+  getProductStock,
   makeCartItemKey,
 } from '../../utils/storeLogic';
 import { SmartImage } from '../SmartImage';
@@ -20,6 +21,8 @@ export function ProductCard({ product }: ProductCardProps) {
     product.storages[0] || '',
   );
   const [selectedColorIdx, setSelectedColorIdx] = useState(0);
+  const [stockError, setStockError] = useState<string | null>(null);
+  const stockQty = getProductStock(product);
 
   const activeColor = product.colors[selectedColorIdx] ?? {
     name: '',
@@ -48,7 +51,8 @@ export function ProductCard({ product }: ProductCardProps) {
     : undefined;
 
   const handleAddToCart = () => {
-    addToCart(
+    setStockError(null);
+    const res = addToCart(
       {
         key: makeCartItemKey(product.id, selectedStorage, activeColor.name),
         productId: product.id,
@@ -62,6 +66,9 @@ export function ProductCard({ product }: ProductCardProps) {
       },
       true,
     );
+    if (!res.ok) {
+      setStockError(res.error || 'Số lượng không được vượt quá số lượng tồn kho.');
+    }
   };
 
   return (
@@ -92,9 +99,18 @@ export function ProductCard({ product }: ProductCardProps) {
         {/* Product Details */}
         <div className="p-4 sm:p-5 space-y-3.5">
           <div className="space-y-1">
-            <p className="text-[11px] font-semibold tracking-[0.14em] uppercase text-[#666560]">
-              {product.brand}
-            </p>
+            <div className="flex items-center justify-between gap-2">
+              <p className="text-[11px] font-semibold tracking-[0.14em] uppercase text-[#666560]">
+                {product.brand}
+              </p>
+              <span
+                className={`text-[11px] font-semibold tabular-nums ${
+                  stockQty > 0 ? 'text-emerald-700' : 'text-red-600'
+                }`}
+              >
+                {stockQty > 0 ? `Còn ${stockQty} sp` : 'Hết hàng'}
+              </span>
+            </div>
             <Link to={productUrl} className="block text-left w-full">
               <h3 className="text-[15px] font-bold leading-snug text-[#1A1A18] group-hover:text-[#9E1B1E] transition-colors line-clamp-2 min-h-[2.6em]">
                 {product.name}
@@ -162,6 +178,14 @@ export function ProductCard({ product }: ProductCardProps) {
               </span>
             </div>
           )}
+          {(selectedStorage || activeColor.name) && (
+            <p className="text-[11px] text-[#666560] truncate">
+              Biến thể:{' '}
+              <strong className="text-[#1A1A18] font-medium">
+                {[selectedStorage, activeColor.name].filter(Boolean).join(' · ')}
+              </strong>
+            </p>
+          )}
         </div>
       </div>
 
@@ -180,13 +204,18 @@ export function ProductCard({ product }: ProductCardProps) {
 
         <button
           type="button"
-          disabled={!product.inStock}
+          disabled={stockQty <= 0}
           onClick={handleAddToCart}
           className="w-full inline-flex items-center justify-center gap-2 py-2.5 px-4 text-xs font-semibold tracking-[0.1em] uppercase border border-[#1A1A18] bg-white text-[#1A1A18] hover:bg-[#9E1B1E] hover:border-[#9E1B1E] hover:text-white disabled:opacity-50 disabled:cursor-not-allowed transition-colors duration-200 rounded-sm cursor-pointer whitespace-nowrap"
         >
           <ShoppingBag className="w-3.5 h-3.5 stroke-[1.75]" />
-          <span>{product.inStock ? 'Thêm vào giỏ' : 'Tạm hết hàng'}</span>
+          <span>{stockQty > 0 ? 'Thêm vào giỏ' : 'Tạm hết hàng'}</span>
         </button>
+        {stockError && (
+          <p className="text-[11px] text-red-600 font-medium leading-snug">
+            {stockError}
+          </p>
+        )}
       </div>
     </article>
   );

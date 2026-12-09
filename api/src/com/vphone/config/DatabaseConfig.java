@@ -23,6 +23,8 @@ public class DatabaseConfig {
 
     private static final String DEFAULT_DB_PATH = "data/vphone.db";
     private static String dbUrl = initDbUrl();
+    private static String dbUser = System.getenv("DB_USER");
+    private static String dbPass = System.getenv("DB_PASS");
     private static Connection connection;
 
     private static String initDbUrl() {
@@ -33,19 +35,59 @@ public class DatabaseConfig {
         return "jdbc:sqlite:" + DEFAULT_DB_PATH;
     }
 
+    public static boolean isOracle() {
+        return dbUrl != null && dbUrl.startsWith("jdbc:oracle:");
+    }
+
+    public static String limitClause(int n) {
+        return isOracle() ? (" FETCH FIRST " + n + " ROWS ONLY") : (" LIMIT " + n);
+    }
+
     public static synchronized Connection getConnection() throws SQLException {
         if (connection == null || connection.isClosed()) {
-            new File("data").mkdirs();
-            connection = DriverManager.getConnection(dbUrl);
-            if (dbUrl.startsWith("jdbc:sqlite:")) {
-                try (Statement st = connection.createStatement()) {
-                    st.execute("PRAGMA journal_mode = WAL;");
-                    st.execute("PRAGMA synchronous = NORMAL;");
-                    st.execute("PRAGMA foreign_keys = ON;");
+            if (isOracle()) {
+                String u = (dbUser != null && !dbUser.isBlank()) ? dbUser.trim() : "vphone";
+                String p = (dbPass != null) ? dbPass : "vphone123";
+                connection = DriverManager.getConnection(dbUrl, u, p);
+            } else {
+                new File("data").mkdirs();
+                connection = DriverManager.getConnection(dbUrl);
+                if (dbUrl.startsWith("jdbc:sqlite:")) {
+                    try (Statement st = connection.createStatement()) {
+                        st.execute("PRAGMA journal_mode = WAL;");
+                        st.execute("PRAGMA synchronous = NORMAL;");
+                        st.execute("PRAGMA foreign_keys = ON;");
+                    }
                 }
             }
         }
         return connection;
+    }
+
+    private static void execDdl(Statement st, String sql) throws SQLException {
+        if (!isOracle()) {
+            st.execute(sql);
+            return;
+        }
+        String oraSql = sql.trim();
+        if (oraSql.endsWith(";")) oraSql = oraSql.substring(0, oraSql.length() - 1);
+        oraSql = oraSql
+            .replace("CREATE TABLE IF NOT EXISTS ", "CREATE TABLE ")
+            .replace(" ADD COLUMN ", " ADD ")
+            .replace("VARCHAR(", "VARCHAR2(")
+            .replace("BIGINT", "NUMBER(19)")
+            .replace(" INT ", " NUMBER(10) ")
+            .replace(" INT,", " NUMBER(10),")
+            .replace(" TEXT", " CLOB");
+        try {
+            st.execute(oraSql);
+        } catch (SQLException e) {
+            int code = e.getErrorCode();
+            // ORA-00955: name already used by existing object; ORA-01430: column already exists
+            if (code != 955 && code != 1430) {
+                throw e;
+            }
+        }
     }
 
     public static void setDbUrl(String url) {
@@ -58,7 +100,7 @@ public class DatabaseConfig {
             Connection c = getConnection();
             try (Statement st = c.createStatement()) {
                 // 1. Products table
-                st.execute("""
+                execDdl(st, """
                     CREATE TABLE IF NOT EXISTS products (
                         id VARCHAR(64) PRIMARY KEY,
                         slug VARCHAR(255),
@@ -90,11 +132,11 @@ public class DatabaseConfig {
                     "ALTER TABLE products ADD COLUMN supplier_id VARCHAR(64)"
                 };
                 for (String mig : productMigrations) {
-                    try { st.execute(mig); } catch (SQLException ignored) {}
+                    try { execDdl(st, mig); } catch (SQLException ignored) {}
                 }
 
                 // 2. Brands table
-                st.execute("""
+                execDdl(st, """
                     CREATE TABLE IF NOT EXISTS brands (
                         id VARCHAR(64) PRIMARY KEY,
                         name VARCHAR(128) NOT NULL,
@@ -106,7 +148,7 @@ public class DatabaseConfig {
                 """);
 
                 // 3. Articles table
-                st.execute("""
+                execDdl(st, """
                     CREATE TABLE IF NOT EXISTS articles (
                         id VARCHAR(64) PRIMARY KEY,
                         slug VARCHAR(255),
@@ -128,11 +170,11 @@ public class DatabaseConfig {
                     "ALTER TABLE articles ADD COLUMN html_content TEXT"
                 };
                 for (String mig : articleMigrations) {
-                    try { st.execute(mig); } catch (SQLException ignored) {}
+                    try { execDdl(st, mig); } catch (SQLException ignored) {}
                 }
 
                 // 4. Orders table
-                st.execute("""
+                execDdl(st, """
                     CREATE TABLE IF NOT EXISTS orders (
                         id VARCHAR(64) PRIMARY KEY,
                         order_code VARCHAR(64) NOT NULL,
@@ -163,11 +205,11 @@ public class DatabaseConfig {
                     "ALTER TABLE orders ADD COLUMN customer_id VARCHAR(64)"
                 };
                 for (String mig : orderMigrations) {
-                    try { st.execute(mig); } catch (SQLException ignored) {}
+                    try { execDdl(st, mig); } catch (SQLException ignored) {}
                 }
 
                 // 5. Appointments table
-                st.execute("""
+                execDdl(st, """
                     CREATE TABLE IF NOT EXISTS appointments (
                         id VARCHAR(64) PRIMARY KEY,
                         customer_name VARCHAR(128) NOT NULL,
@@ -183,7 +225,7 @@ public class DatabaseConfig {
                 """);
 
                 // 6. Site Settings table
-                st.execute("""
+                execDdl(st, """
                     CREATE TABLE IF NOT EXISTS site_settings (
                         key_name VARCHAR(64) PRIMARY KEY,
                         value_json TEXT NOT NULL
@@ -191,7 +233,7 @@ public class DatabaseConfig {
                 """);
 
                 // 7. Media folders & files
-                st.execute("""
+                execDdl(st, """
                     CREATE TABLE IF NOT EXISTS media_folders (
                         id VARCHAR(64) PRIMARY KEY,
                         name VARCHAR(255) NOT NULL,
@@ -199,7 +241,7 @@ public class DatabaseConfig {
                         created_at VARCHAR(64)
                     );
                 """);
-                st.execute("""
+                execDdl(st, """
                     CREATE TABLE IF NOT EXISTS media_files (
                         id VARCHAR(64) PRIMARY KEY,
                         folder_id VARCHAR(64),
@@ -215,14 +257,14 @@ public class DatabaseConfig {
                 """);
 
                 // 8. User sessions & audit
-                st.execute("""
+                execDdl(st, """
                     CREATE TABLE IF NOT EXISTS user_sessions (
                         token VARCHAR(128) PRIMARY KEY,
                         username VARCHAR(64) NOT NULL,
                         expires_at BIGINT NOT NULL
                     );
                 """);
-                st.execute("""
+                execDdl(st, """
                     CREATE TABLE IF NOT EXISTS audit_logs (
                         id VARCHAR(64) PRIMARY KEY,
                         actor VARCHAR(64) NOT NULL,
@@ -235,7 +277,7 @@ public class DatabaseConfig {
                 """);
 
                 // 9. Suppliers table
-                st.execute("""
+                execDdl(st, """
                     CREATE TABLE IF NOT EXISTS suppliers (
                         id VARCHAR(64) PRIMARY KEY,
                         code VARCHAR(64) NOT NULL,
@@ -253,7 +295,7 @@ public class DatabaseConfig {
                 """);
 
                 // 10. Import Receipts table
-                st.execute("""
+                execDdl(st, """
                     CREATE TABLE IF NOT EXISTS import_receipts (
                         id VARCHAR(64) PRIMARY KEY,
                         receipt_code VARCHAR(64) NOT NULL,
@@ -272,7 +314,7 @@ public class DatabaseConfig {
                 """);
 
                 // 11. Customer accounts & sessions
-                st.execute("""
+                execDdl(st, """
                     CREATE TABLE IF NOT EXISTS customers (
                         id VARCHAR(64) PRIMARY KEY,
                         full_name VARCHAR(128) NOT NULL,
@@ -284,7 +326,7 @@ public class DatabaseConfig {
                         updated_at VARCHAR(64)
                     );
                 """);
-                st.execute("""
+                execDdl(st, """
                     CREATE TABLE IF NOT EXISTS customer_sessions (
                         token VARCHAR(128) PRIMARY KEY,
                         customer_id VARCHAR(64) NOT NULL,
@@ -515,11 +557,15 @@ public class DatabaseConfig {
     }
 
     private static void setSetting(Connection c, String key, String val) throws SQLException {
-        String sql = "INSERT INTO site_settings (key_name, value_json) VALUES (?, ?) ON CONFLICT(key_name) DO UPDATE SET value_json = excluded.value_json";
-        try (PreparedStatement ps = c.prepareStatement(sql)) {
-            ps.setString(1, key);
-            ps.setString(2, val);
-            ps.executeUpdate();
+        try (PreparedStatement up = c.prepareStatement("UPDATE site_settings SET value_json = ? WHERE key_name = ?")) {
+            up.setString(1, val);
+            up.setString(2, key);
+            if (up.executeUpdate() > 0) return;
+        }
+        try (PreparedStatement ins = c.prepareStatement("INSERT INTO site_settings (key_name, value_json) VALUES (?, ?)")) {
+            ins.setString(1, key);
+            ins.setString(2, val);
+            ins.executeUpdate();
         }
     }
 }

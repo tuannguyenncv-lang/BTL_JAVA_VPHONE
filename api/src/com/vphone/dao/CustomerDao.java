@@ -30,7 +30,7 @@ public class CustomerDao {
     public Map<String, Object> findById(String id) throws SQLException {
         if (id == null || id.isBlank()) return null;
         Connection c = DatabaseConfig.getConnection();
-        String sql = "SELECT * FROM customers WHERE id = ? LIMIT 1";
+        String sql = "SELECT * FROM customers WHERE id = ?" + DatabaseConfig.limitClause(1);
         try (PreparedStatement ps = c.prepareStatement(sql)) {
             ps.setString(1, id);
             try (ResultSet rs = ps.executeQuery()) {
@@ -49,14 +49,18 @@ public class CustomerDao {
             SELECT * FROM customers
             WHERE LOWER(COALESCE(email, '')) = LOWER(?)
                OR phone = ?
-               OR (? != '' AND REPLACE(REPLACE(REPLACE(phone, ' ', ''), '.', ''), '-', '') = ?)
-            LIMIT 1
-        """;
+               OR (? IS NOT NULL AND REPLACE(REPLACE(REPLACE(phone, ' ', ''), '.', ''), '-', '') = ?)
+        """ + DatabaseConfig.limitClause(1);
         try (PreparedStatement ps = c.prepareStatement(sql)) {
             ps.setString(1, trimmed);
             ps.setString(2, trimmed);
-            ps.setString(3, digits);
-            ps.setString(4, digits);
+            if (digits.isEmpty()) {
+                ps.setNull(3, java.sql.Types.VARCHAR);
+                ps.setNull(4, java.sql.Types.VARCHAR);
+            } else {
+                ps.setString(3, digits);
+                ps.setString(4, digits);
+            }
             try (ResultSet rs = ps.executeQuery()) {
                 if (rs.next()) return mapCustomerRow(rs, true);
             }
@@ -72,8 +76,7 @@ public class CustomerDao {
             SELECT 1 FROM customers
             WHERE REPLACE(REPLACE(REPLACE(phone, ' ', ''), '.', ''), '-', '') = ?
               AND (? IS NULL OR id != ?)
-            LIMIT 1
-        """;
+        """ + DatabaseConfig.limitClause(1);
         try (PreparedStatement ps = c.prepareStatement(sql)) {
             ps.setString(1, digits);
             ps.setString(2, excludeId);
@@ -91,8 +94,7 @@ public class CustomerDao {
             SELECT 1 FROM customers
             WHERE LOWER(COALESCE(email, '')) = LOWER(?)
               AND (? IS NULL OR id != ?)
-            LIMIT 1
-        """;
+        """ + DatabaseConfig.limitClause(1);
         try (PreparedStatement ps = c.prepareStatement(sql)) {
             ps.setString(1, email.trim());
             ps.setString(2, excludeId);
@@ -150,13 +152,14 @@ public class CustomerDao {
         String sql = """
             SELECT c.*, (SELECT COUNT(*) FROM orders o WHERE o.customer_id = c.id OR o.customer_phone = c.phone) AS order_count
             FROM customers c
-            WHERE (? = '' OR LOWER(c.full_name) LIKE ? OR LOWER(c.phone) LIKE ? OR LOWER(COALESCE(c.email, '')) LIKE ?)
+            WHERE (? IS NULL OR LOWER(c.full_name) LIKE ? OR LOWER(c.phone) LIKE ? OR LOWER(COALESCE(c.email, '')) LIKE ?)
             ORDER BY c.created_at DESC
         """;
         List<Map<String, Object>> list = new java.util.ArrayList<>();
         try (PreparedStatement ps = c.prepareStatement(sql)) {
             String like = "%" + kw + "%";
-            ps.setString(1, kw);
+            if (kw.isEmpty()) ps.setNull(1, java.sql.Types.VARCHAR);
+            else ps.setString(1, kw);
             ps.setString(2, like);
             ps.setString(3, like);
             ps.setString(4, like);
@@ -222,19 +225,23 @@ public class CustomerDao {
 
     public void saveSession(String token, String customerId, long expiresAt) throws SQLException {
         Connection c = DatabaseConfig.getConnection();
-        String sql = "INSERT INTO customer_sessions (token, customer_id, expires_at) VALUES (?, ?, ?) ON CONFLICT(token) DO UPDATE SET expires_at = excluded.expires_at";
-        try (PreparedStatement ps = c.prepareStatement(sql)) {
-            ps.setString(1, token);
-            ps.setString(2, customerId);
-            ps.setLong(3, expiresAt);
-            ps.executeUpdate();
+        try (PreparedStatement up = c.prepareStatement("UPDATE customer_sessions SET expires_at = ? WHERE token = ?")) {
+            up.setLong(1, expiresAt);
+            up.setString(2, token);
+            if (up.executeUpdate() > 0) return;
+        }
+        try (PreparedStatement ins = c.prepareStatement("INSERT INTO customer_sessions (token, customer_id, expires_at) VALUES (?, ?, ?)")) {
+            ins.setString(1, token);
+            ins.setString(2, customerId);
+            ins.setLong(3, expiresAt);
+            ins.executeUpdate();
         }
     }
 
     public String findCustomerIdBySession(String token) throws SQLException {
         if (token == null || token.isBlank()) return null;
         Connection c = DatabaseConfig.getConnection();
-        String sql = "SELECT customer_id, expires_at FROM customer_sessions WHERE token = ? LIMIT 1";
+        String sql = "SELECT customer_id, expires_at FROM customer_sessions WHERE token = ?" + DatabaseConfig.limitClause(1);
         try (PreparedStatement ps = c.prepareStatement(sql)) {
             ps.setString(1, token);
             try (ResultSet rs = ps.executeQuery()) {

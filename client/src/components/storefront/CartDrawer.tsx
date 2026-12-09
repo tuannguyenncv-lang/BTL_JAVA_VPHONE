@@ -50,6 +50,9 @@ export function CartDrawer() {
     cartTotals,
     isCartOpen,
     setIsCartOpen,
+    cartNotice,
+    setCartNotice,
+    getAvailableStock,
     updateCartQty,
     removeFromCart,
     placeOrder,
@@ -547,6 +550,18 @@ export function CartDrawer() {
               </div>
             ) : (
               <div className="space-y-4">
+                {cartNotice && (
+                  <div className="p-3 text-xs text-red-700 bg-red-50 border border-red-200 rounded-sm flex items-center justify-between gap-2">
+                    <span>{cartNotice}</span>
+                    <button
+                      type="button"
+                      onClick={() => setCartNotice(null)}
+                      className="text-red-500 hover:text-red-700 font-semibold shrink-0 cursor-pointer"
+                    >
+                      Đóng
+                    </button>
+                  </div>
+                )}
                 {cartTotals.subtotal < FREE_EXPRESS_THRESHOLD && (
                   <div className="bg-[#F2EFE9] border border-[#E5E2DC] px-4 py-3 text-xs text-[#1A1A18] rounded-sm">
                     Mua thêm{' '}
@@ -577,6 +592,13 @@ export function CartDrawer() {
                           </p>
                           <p className="text-[11px] text-[#666560] mt-0.5">
                             {[item.storage, item.colorName].filter(Boolean).join(' · ') || 'Phiên bản tiêu chuẩn'}
+                          </p>
+                          <p className="text-[11px] text-[#666560] mt-0.5">
+                            Tồn kho:{' '}
+                            <strong className="text-[#1A1A18] tabular-nums">
+                              {getAvailableStock(item.productId)}
+                            </strong>{' '}
+                            sản phẩm
                           </p>
                         </div>
                         <button

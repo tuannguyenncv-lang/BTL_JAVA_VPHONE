@@ -28,6 +28,7 @@ import {
   addItemToCart,
   calculateCartTotals,
   createOrderFromCart,
+  getProductStock,
   removeCartItem,
   updateCartItemQuantity,
   type CartTotals,
@@ -84,8 +85,15 @@ interface StoreContextValue {
   setActivePolicy: (policy: PolicyItem | null) => void;
   isAnyModalOpen: boolean;
   // Cart operations
-  addToCart: (item: Omit<CartItem, 'quantity'>, openDrawer?: boolean) => void;
-  updateCartQty: (key: string, delta: number) => void;
+  cartNotice: string | null;
+  setCartNotice: (msg: string | null) => void;
+  getAvailableStock: (productId: string) => number;
+  addToCart: (
+    item: Omit<CartItem, 'quantity'>,
+    openDrawer?: boolean,
+    quantity?: number,
+  ) => { ok: boolean; error?: string };
+  updateCartQty: (key: string, delta: number) => { ok: boolean; error?: string };
   removeFromCart: (key: string) => void;
   clearCart: () => void;
   placeOrder: (input: CheckoutInput) => Promise<Order>;
@@ -167,6 +175,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
 
   const cartTotals = useMemo(() => calculateCartTotals(cart), [cart]);
 
+  const [cartNotice, setCartNotice] = useState<string | null>(null);
+
   const isAnyModalOpen =
     isCartOpen ||
     isSearchOpen ||
@@ -175,19 +185,73 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     Boolean(selectedArticle) ||
     Boolean(activePolicy);
 
+  const getAvailableStock = useCallback(
+    (productId: string) => {
+      const prod = cmsState.products.find((p) => p.id === productId);
+      return getProductStock(prod);
+    },
+    [cmsState.products],
+  );
+
   const addToCart = useCallback(
-    (item: Omit<CartItem, 'quantity'>, openDrawer = true) => {
-      setCart((prev) => addItemToCart(prev, item, 1));
+    (
+      item: Omit<CartItem, 'quantity'>,
+      openDrawer = true,
+      quantity = 1,
+    ): { ok: boolean; error?: string } => {
+      const safeQty = Math.max(1, Math.floor(quantity));
+      const prod = cmsState.products.find((p) => p.id === item.productId);
+      if (prod) {
+        const stock = getProductStock(prod);
+        const currentQtyForProduct = cart
+          .filter((c) => c.productId === item.productId)
+          .reduce((sum, c) => sum + c.quantity, 0);
+        if (stock <= 0) {
+          const msg = `Sản phẩm "${item.name}" hiện đã hết hàng.`;
+          setCartNotice(msg);
+          return { ok: false, error: msg };
+        }
+        if (currentQtyForProduct + safeQty > stock) {
+          const msg = `Số lượng không được vượt quá số lượng tồn kho (còn ${stock} sản phẩm).`;
+          setCartNotice(msg);
+          return { ok: false, error: msg };
+        }
+      }
+      setCartNotice(null);
+      setCart((prev) => addItemToCart(prev, item, safeQty));
       if (openDrawer) {
         setIsCartOpen(true);
       }
+      return { ok: true };
     },
-    [],
+    [cart, cmsState.products],
   );
 
-  const updateCartQty = useCallback((key: string, delta: number) => {
-    setCart((prev) => updateCartItemQuantity(prev, key, delta));
-  }, []);
+  const updateCartQty = useCallback(
+    (key: string, delta: number): { ok: boolean; error?: string } => {
+      if (delta > 0) {
+        const target = cart.find((c) => c.key === key);
+        if (target) {
+          const prod = cmsState.products.find((p) => p.id === target.productId);
+          if (prod) {
+            const stock = getProductStock(prod);
+            const currentQtyForProduct = cart
+              .filter((c) => c.productId === target.productId)
+              .reduce((sum, c) => sum + c.quantity, 0);
+            if (currentQtyForProduct + delta > stock) {
+              const msg = `Số lượng không được vượt quá số lượng tồn kho (còn ${stock} sản phẩm).`;
+              setCartNotice(msg);
+              return { ok: false, error: msg };
+            }
+          }
+        }
+      }
+      setCartNotice(null);
+      setCart((prev) => updateCartItemQuantity(prev, key, delta));
+      return { ok: true };
+    },
+    [cart, cmsState.products],
+  );
 
   const removeFromCart = useCallback((key: string) => {
     setCart((prev) => removeCartItem(prev, key));
@@ -411,6 +475,9 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       activePolicy,
       setActivePolicy,
       isAnyModalOpen,
+      cartNotice,
+      setCartNotice,
+      getAvailableStock,
       addToCart,
       updateCartQty,
       removeFromCart,
@@ -449,6 +516,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       selectedArticle,
       activePolicy,
       isAnyModalOpen,
+      cartNotice,
+      getAvailableStock,
       addToCart,
       updateCartQty,
       removeFromCart,

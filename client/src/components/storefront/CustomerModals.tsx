@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import {
+  AlertTriangle,
   Check,
   CheckCircle2,
   Copy,
@@ -16,6 +17,7 @@ import {
 } from 'lucide-react';
 import { useCustomerAuth } from '../../context/CustomerAuthContext';
 import {
+  apiCancelOrder,
   apiCustomerGetOrders,
   apiGetOrderStatus,
   apiGetPaymentConfig,
@@ -438,6 +440,59 @@ function CustomerAccountModal({
     }
   };
 
+  const [cancellingOrder, setCancellingOrder] = useState<Order | null>(null);
+  const [cancelReason, setCancelReason] = useState('');
+  const [customCancelReason, setCustomCancelReason] = useState('');
+  const [cancelStep, setCancelStep] = useState<'reason' | 'confirm'>('reason');
+  const [cancelSubmitting, setCancelSubmitting] = useState(false);
+  const [cancelError, setCancelError] = useState<string | null>(null);
+
+  const CANCEL_REASONS = [
+    'Đổi ý, không muốn mua nữa',
+    'Muốn thay đổi sản phẩm / biến thể (dung lượng, màu sắc)',
+    'Đặt nhầm địa chỉ hoặc số điện thoại nhận hàng',
+    'Thời gian giao hàng dự kiến quá lâu',
+    'Tìm được mức giá tốt hơn',
+    'Lý do khác',
+  ];
+
+  const openCancelModal = (ord: Order) => {
+    setCancellingOrder(ord);
+    setCancelReason('');
+    setCustomCancelReason('');
+    setCancelStep('reason');
+    setCancelError(null);
+  };
+
+  const resolvedCancelReason =
+    cancelReason === 'Lý do khác' ? customCancelReason.trim() : cancelReason.trim();
+
+  const handleProceedCancelConfirm = () => {
+    if (!resolvedCancelReason) {
+      setCancelError('Vui lòng chọn hoặc nhập lý do hủy đơn hàng.');
+      return;
+    }
+    setCancelError(null);
+    setCancelStep('confirm');
+  };
+
+  const handleConfirmCancelOrder = async () => {
+    if (!cancellingOrder) return;
+    setCancelSubmitting(true);
+    setCancelError(null);
+    try {
+      const res = await apiCancelOrder(cancellingOrder.id, resolvedCancelReason);
+      if (!res.success || !res.data) {
+        setCancelError(res.error || 'Không thể hủy đơn hàng.');
+        return;
+      }
+      setOrders((prev) => prev.map((o) => (o.id === cancellingOrder.id ? res.data! : o)));
+      setCancellingOrder(null);
+    } finally {
+      setCancelSubmitting(false);
+    }
+  };
+
   const copyText = (key: string, val: string) => {
     navigator.clipboard?.writeText(val);
     setCopiedKey(key);
@@ -618,7 +673,7 @@ function CustomerAccountModal({
                             </p>
                             <p className="line-clamp-1">{ord.customerAddress}</p>
                           </div>
-                          <div className="flex items-center gap-3">
+                          <div className="flex flex-wrap items-center gap-2.5">
                             {isUnpaidTransfer && (
                               <button
                                 type="button"
@@ -629,6 +684,15 @@ function CustomerAccountModal({
                               >
                                 <QrCode className="w-3.5 h-3.5" />
                                 <span>{showQr ? 'Ẩn mã QR' : 'Quét QR thanh toán'}</span>
+                              </button>
+                            )}
+                            {ord.status !== 'Hoàn tất' && ord.status !== 'Đã hủy' && (
+                              <button
+                                type="button"
+                                onClick={() => openCancelModal(ord)}
+                                className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-semibold border border-red-300 text-red-700 hover:bg-red-50 rounded-sm cursor-pointer transition-colors"
+                              >
+                                Hủy đơn hàng
                               </button>
                             )}
                             <span className="text-sm font-bold text-[#9E1B1E] tabular-nums">
@@ -810,6 +874,146 @@ function CustomerAccountModal({
           )}
         </div>
       </div>
+
+      {cancellingOrder && (
+        <div
+          className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/60 backdrop-blur-[2px]"
+          onClick={() => !cancelSubmitting && setCancellingOrder(null)}
+        >
+          <div
+            className="w-full max-w-md bg-white border border-[#E5E2DC] rounded-sm shadow-2xl overflow-hidden"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="px-5 py-3.5 bg-[#F2EFE9] border-b border-[#E5E2DC] flex items-center justify-between">
+              <h4 className="text-xs font-bold uppercase tracking-wider text-[#1A1A18] flex items-center gap-2">
+                <AlertTriangle className="w-4 h-4 text-[#9E1B1E]" />
+                <span>
+                  {cancelStep === 'reason'
+                    ? `Hủy đơn hàng #${cancellingOrder.orderCode}`
+                    : `Xác nhận hủy đơn #${cancellingOrder.orderCode}`}
+                </span>
+              </h4>
+              <button
+                type="button"
+                disabled={cancelSubmitting}
+                onClick={() => setCancellingOrder(null)}
+                className="p-1 text-[#666560] hover:text-[#1A1A18] cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            {cancelStep === 'reason' ? (
+              <div className="p-5 space-y-4">
+                <p className="text-xs text-[#666560]">
+                  Vui lòng chọn lý do bạn muốn hủy đơn hàng{' '}
+                  <strong className="text-[#1A1A18]">#{cancellingOrder.orderCode}</strong>:
+                </p>
+                <div className="space-y-2">
+                  {CANCEL_REASONS.map((r) => (
+                    <label
+                      key={r}
+                      className={`flex items-start gap-2.5 p-2.5 text-xs border rounded-sm cursor-pointer transition-colors ${
+                        cancelReason === r
+                          ? 'border-[#9E1B1E] bg-[#9E1B1E]/5 text-[#1A1A18] font-medium'
+                          : 'border-[#E5E2DC] hover:bg-[#F9F8F6] text-[#1A1A18]'
+                      }`}
+                    >
+                      <input
+                        type="radio"
+                        name="cancelReason"
+                        value={r}
+                        checked={cancelReason === r}
+                        onChange={() => {
+                          setCancelReason(r);
+                          setCancelError(null);
+                        }}
+                        className="mt-0.5 accent-[#9E1B1E]"
+                      />
+                      <span>{r}</span>
+                    </label>
+                  ))}
+                </div>
+
+                {cancelReason === 'Lý do khác' && (
+                  <textarea
+                    rows={2}
+                    value={customCancelReason}
+                    onChange={(e) => {
+                      setCustomCancelReason(e.target.value);
+                      setCancelError(null);
+                    }}
+                    placeholder="Nhập lý do hủy đơn hàng của bạn..."
+                    className="w-full p-2.5 text-xs bg-[#F9F8F6] border border-[#E5E2DC] focus:border-[#9E1B1E] focus:bg-white focus:outline-none rounded-sm"
+                  />
+                )}
+
+                {cancelError && (
+                  <p className="p-2.5 text-xs text-red-700 bg-red-50 border border-red-200 rounded-sm">
+                    {cancelError}
+                  </p>
+                )}
+
+                <div className="flex justify-end gap-2 pt-2">
+                  <button
+                    type="button"
+                    onClick={() => setCancellingOrder(null)}
+                    className="px-4 py-2 text-xs font-semibold border border-[#E5E2DC] text-[#1A1A18] rounded-sm hover:bg-[#F2EFE9] cursor-pointer"
+                  >
+                    Đóng
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleProceedCancelConfirm}
+                    className="px-4 py-2 text-xs font-semibold bg-[#9E1B1E] hover:bg-[#7A1215] text-white rounded-sm cursor-pointer"
+                  >
+                    Hủy đơn hàng
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <div className="p-5 space-y-4">
+                <div className="p-3.5 bg-amber-50 border border-amber-200 rounded-sm space-y-1.5 text-xs text-amber-900">
+                  <p className="font-bold">Xác nhận lại lần cuối</p>
+                  <p>
+                    Bạn có chắc chắn muốn hủy đơn hàng{' '}
+                    <strong>#{cancellingOrder.orderCode}</strong>? Thao tác này không thể hoàn tác.
+                  </p>
+                  <p>
+                    Lý do đã chọn: <strong>{resolvedCancelReason}</strong>
+                  </p>
+                </div>
+
+                {cancelError && (
+                  <p className="p-2.5 text-xs text-red-700 bg-red-50 border border-red-200 rounded-sm">
+                    {cancelError}
+                  </p>
+                )}
+
+                <div className="flex justify-end gap-2 pt-1">
+                  <button
+                    type="button"
+                    disabled={cancelSubmitting}
+                    onClick={() => setCancelStep('reason')}
+                    className="px-4 py-2 text-xs font-semibold border border-[#E5E2DC] text-[#1A1A18] rounded-sm hover:bg-[#F2EFE9] cursor-pointer disabled:opacity-50"
+                  >
+                    Quay lại
+                  </button>
+                  <button
+                    type="button"
+                    disabled={cancelSubmitting}
+                    onClick={handleConfirmCancelOrder}
+                    className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold bg-red-600 hover:bg-red-700 text-white rounded-sm cursor-pointer disabled:opacity-50"
+                  >
+                    {cancelSubmitting && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+                    <span>Xác nhận hủy đơn</span>
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
     </div>
   );
 }

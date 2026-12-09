@@ -50,7 +50,7 @@ interface RevenuePoint {
 }
 
 function buildRevenueSeries(orders: Order[], range: TimeRangeKey): RevenuePoint[] {
-  const validOrders = orders.filter((o) => o.status !== 'Đã hủy');
+  const validOrders = orders.filter((o) => o.status === 'Hoàn tất' && o.paymentStatus === 'PAID');
   const now = new Date();
 
   if (range === 'year' || range === 'all') {
@@ -456,7 +456,7 @@ export function CategoryBreakdownChart({
   };
 
   orders
-    .filter((o) => o.status !== 'Đã hủy')
+    .filter((o) => o.status === 'Hoàn tất' && o.paymentStatus === 'PAID')
     .forEach((o) => {
       (o.items || []).forEach((item) => {
         const prod = productMap.get(item.productId);
@@ -635,7 +635,7 @@ export function PaymentMethodChart({ orders }: { orders: Order[] }) {
     return { ...m, count: matched.length, amount, pct };
   });
 
-  const paidOrders = orders.filter((o) => o.paymentStatus === 'PAID' || o.status === 'Hoàn tất');
+  const paidOrders = orders.filter((o) => o.status === 'Hoàn tất' && o.paymentStatus === 'PAID');
   const paidAmount = paidOrders.reduce((s, o) => s + (o.totalAmount || 0), 0);
   const paidPct = orders.length > 0 ? Math.round((paidAmount / totalAmount) * 100) : 0;
 
@@ -715,7 +715,7 @@ export function TopProductsChart({
   const salesMap = new Map<string, { qty: number; revenue: number }>();
 
   orders
-    .filter((o) => o.status !== 'Đã hủy')
+    .filter((o) => o.status === 'Hoàn tất' && o.paymentStatus === 'PAID')
     .forEach((o) => {
       (o.items || []).forEach((item) => {
         const prev = salesMap.get(item.productId) || { qty: 0, revenue: 0 };

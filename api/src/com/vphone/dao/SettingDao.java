@@ -21,11 +21,15 @@ public class SettingDao {
 
     public void setSetting(String key, String val) throws SQLException {
         Connection c = DatabaseConfig.getConnection();
-        String sql = "INSERT INTO site_settings (key_name, value_json) VALUES (?, ?) ON CONFLICT(key_name) DO UPDATE SET value_json = excluded.value_json";
-        try (PreparedStatement ps = c.prepareStatement(sql)) {
-            ps.setString(1, key);
-            ps.setString(2, val);
-            ps.executeUpdate();
+        try (PreparedStatement up = c.prepareStatement("UPDATE site_settings SET value_json = ? WHERE key_name = ?")) {
+            up.setString(1, val);
+            up.setString(2, key);
+            if (up.executeUpdate() > 0) return;
+        }
+        try (PreparedStatement ins = c.prepareStatement("INSERT INTO site_settings (key_name, value_json) VALUES (?, ?)")) {
+            ins.setString(1, key);
+            ins.setString(2, val);
+            ins.executeUpdate();
         }
     }
 }

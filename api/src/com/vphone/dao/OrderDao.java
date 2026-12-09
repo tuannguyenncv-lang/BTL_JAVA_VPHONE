@@ -91,11 +91,26 @@ public class OrderDao {
         return list;
     }
 
+    public Map<String, Object> findById(String id) throws SQLException {
+        if (id == null || id.isBlank()) return null;
+        Connection c = DatabaseConfig.getConnection();
+        String sql = "SELECT * FROM orders WHERE id = ?" + DatabaseConfig.limitClause(1);
+        try (PreparedStatement ps = c.prepareStatement(sql)) {
+            ps.setString(1, id.trim());
+            try (ResultSet rs = ps.executeQuery()) {
+                if (rs.next()) {
+                    return mapOrderRow(rs);
+                }
+            }
+        }
+        return null;
+    }
+
     public Map<String, Object> findByOrderCode(String orderCode) throws SQLException {
         if (orderCode == null || orderCode.isBlank()) return null;
         String cleanInput = orderCode.replaceAll("[^A-Za-z0-9]", "").toUpperCase();
         Connection c = DatabaseConfig.getConnection();
-        String sql = "SELECT * FROM orders WHERE UPPER(REPLACE(order_code, '-', '')) = ? OR UPPER(order_code) = ? LIMIT 1";
+        String sql = "SELECT * FROM orders WHERE UPPER(REPLACE(order_code, '-', '')) = ? OR UPPER(order_code) = ?" + DatabaseConfig.limitClause(1);
         try (PreparedStatement ps = c.prepareStatement(sql)) {
             ps.setString(1, cleanInput);
             ps.setString(2, orderCode.trim().toUpperCase());
@@ -110,44 +125,63 @@ public class OrderDao {
 
     public void saveOrder(Map<String, Object> o) throws SQLException {
         Connection c = DatabaseConfig.getConnection();
-        String sql = """
-            INSERT INTO orders (
-                id, order_code, customer_id, customer_name, customer_phone, customer_address,
-                payment_method, shipping_method, payment_status, payment_ref, paid_at,
-                note, items_json, subtotal, shipping_fee, total_amount, status, created_at
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-            ON CONFLICT(id) DO UPDATE SET
-                status = excluded.status,
-                customer_id = COALESCE(excluded.customer_id, orders.customer_id),
-                customer_name = excluded.customer_name,
-                customer_phone = excluded.customer_phone,
-                customer_address = excluded.customer_address,
-                shipping_method = COALESCE(excluded.shipping_method, orders.shipping_method),
-                payment_status = COALESCE(excluded.payment_status, orders.payment_status),
-                payment_ref = COALESCE(excluded.payment_ref, orders.payment_ref),
-                paid_at = COALESCE(excluded.paid_at, orders.paid_at),
-                note = excluded.note
-        """;
-        try (PreparedStatement ps = c.prepareStatement(sql)) {
-            ps.setString(1, (String) o.get("id"));
-            ps.setString(2, (String) o.get("orderCode"));
-            ps.setString(3, (String) o.get("customerId"));
-            ps.setString(4, (String) o.get("customerName"));
-            ps.setString(5, (String) o.get("customerPhone"));
-            ps.setString(6, (String) o.get("customerAddress"));
-            ps.setString(7, (String) o.get("paymentMethod"));
-            ps.setString(8, (String) o.getOrDefault("shippingMethod", "Giao hỏa tốc 2H"));
-            ps.setString(9, (String) o.getOrDefault("paymentStatus", "UNPAID"));
-            ps.setString(10, (String) o.get("paymentRef"));
-            ps.setString(11, (String) o.get("paidAt"));
-            ps.setString(12, (String) o.get("note"));
-            ps.setString(13, JsonUtils.toJson(o.get("items")));
-            ps.setLong(14, ((Number) o.getOrDefault("subtotal", 0L)).longValue());
-            ps.setLong(15, ((Number) o.getOrDefault("shippingFee", 0L)).longValue());
-            ps.setLong(16, ((Number) o.getOrDefault("totalAmount", 0L)).longValue());
-            ps.setString(17, (String) o.getOrDefault("status", "Chờ xác nhận"));
-            ps.setString(18, o.containsKey("createdAt") && o.get("createdAt") != null ? (String) o.get("createdAt") : Instant.now().toString());
-            ps.executeUpdate();
+        String id = (String) o.get("id");
+        String orderCode = (String) o.get("orderCode");
+        String customerId = (String) o.get("customerId");
+        String customerName = (String) o.get("customerName");
+        String customerPhone = (String) o.get("customerPhone");
+        String customerAddress = (String) o.get("customerAddress");
+        String paymentMethod = (String) o.get("paymentMethod");
+        String shippingMethod = (String) o.getOrDefault("shippingMethod", "Giao hỏa tốc 2H");
+        String paymentStatus = (String) o.getOrDefault("paymentStatus", "UNPAID");
+        String paymentRef = (String) o.get("paymentRef");
+        String paidAt = (String) o.get("paidAt");
+        String note = (String) o.get("note");
+        String itemsJson = JsonUtils.toJson(o.get("items"));
+        long subtotal = ((Number) o.getOrDefault("subtotal", 0L)).longValue();
+        long shippingFee = ((Number) o.getOrDefault("shippingFee", 0L)).longValue();
+        long totalAmount = ((Number) o.getOrDefault("totalAmount", 0L)).longValue();
+        String status = (String) o.getOrDefault("status", "Chờ xác nhận");
+        String createdAt = o.containsKey("createdAt") && o.get("createdAt") != null ? (String) o.get("createdAt") : Instant.now().toString();
+
+        try (PreparedStatement up = c.prepareStatement(
+            "UPDATE orders SET status = ?, customer_id = COALESCE(?, customer_id), customer_name = ?, customer_phone = ?, customer_address = ?, shipping_method = COALESCE(?, shipping_method), payment_status = COALESCE(?, payment_status), payment_ref = COALESCE(?, payment_ref), paid_at = COALESCE(?, paid_at), note = ? WHERE id = ?"
+        )) {
+            up.setString(1, status);
+            up.setString(2, customerId);
+            up.setString(3, customerName);
+            up.setString(4, customerPhone);
+            up.setString(5, customerAddress);
+            up.setString(6, shippingMethod);
+            up.setString(7, paymentStatus);
+            up.setString(8, paymentRef);
+            up.setString(9, paidAt);
+            up.setString(10, note);
+            up.setString(11, id);
+            if (up.executeUpdate() > 0) return;
+        }
+        try (PreparedStatement ins = c.prepareStatement(
+            "INSERT INTO orders (id, order_code, customer_id, customer_name, customer_phone, customer_address, payment_method, shipping_method, payment_status, payment_ref, paid_at, note, items_json, subtotal, shipping_fee, total_amount, status, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
+        )) {
+            ins.setString(1, id);
+            ins.setString(2, orderCode);
+            ins.setString(3, customerId);
+            ins.setString(4, customerName);
+            ins.setString(5, customerPhone);
+            ins.setString(6, customerAddress);
+            ins.setString(7, paymentMethod);
+            ins.setString(8, shippingMethod);
+            ins.setString(9, paymentStatus);
+            ins.setString(10, paymentRef);
+            ins.setString(11, paidAt);
+            ins.setString(12, note);
+            ins.setString(13, itemsJson);
+            ins.setLong(14, subtotal);
+            ins.setLong(15, shippingFee);
+            ins.setLong(16, totalAmount);
+            ins.setString(17, status);
+            ins.setString(18, createdAt);
+            ins.executeUpdate();
         }
     }
 
@@ -184,7 +218,7 @@ public class OrderDao {
         String sql = """
             SELECT
                 COUNT(*) AS orderCount,
-                COALESCE(SUM(CASE WHEN status != 'Đã hủy' THEN total_amount ELSE 0 END), 0) AS totalRevenue,
+                COALESCE(SUM(CASE WHEN status = 'Hoàn tất' AND payment_status = 'PAID' THEN total_amount ELSE 0 END), 0) AS totalRevenue,
                 COALESCE(SUM(CASE WHEN status = 'Chờ xác nhận' THEN 1 ELSE 0 END), 0) AS pendingOrderCount
             FROM orders
         """;

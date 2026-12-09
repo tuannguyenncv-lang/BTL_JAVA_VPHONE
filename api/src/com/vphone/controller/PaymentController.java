@@ -295,7 +295,7 @@ public class PaymentController {
         List<Map<String, Object>> list = new ArrayList<>();
         try {
             Connection c = DatabaseConfig.getConnection();
-            String sql = "SELECT id, action, target_id, details, created_at FROM audit_logs WHERE target_type = 'PAYMENT_WEBHOOK' ORDER BY created_at DESC LIMIT 15";
+            String sql = "SELECT id, action, target_id, details, created_at FROM audit_logs WHERE target_type = 'PAYMENT_WEBHOOK' ORDER BY created_at DESC" + com.vphone.config.DatabaseConfig.limitClause(15);
             try (PreparedStatement ps = c.prepareStatement(sql);
                  ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) {

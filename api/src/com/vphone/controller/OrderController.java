@@ -27,6 +27,26 @@ public class OrderController {
             HttpUtils.sendJson(ex, 200, Map.of("success", true, "data", order));
             return;
         }
+        if (path.startsWith("/api/orders/") && path.endsWith("/cancel") && "POST".equalsIgnoreCase(method)) {
+            String custToken = HttpUtils.getCookieValue(ex, "customer_session");
+            Map<String, Object> cust = customerService.getCustomerBySession(custToken);
+            if (cust == null) {
+                HttpUtils.sendJson(ex, 401, Map.of("success", false, "error", "Vui lòng đăng nhập tài khoản khách hàng để hủy đơn."));
+                return;
+            }
+            String id = path.substring("/api/orders/".length(), path.length() - "/cancel".length());
+            Map<String, Object> body = JsonUtils.fromJson(HttpUtils.readBody(ex), Map.class);
+            String reason = body != null && body.get("reason") != null ? body.get("reason").toString() : "";
+            try {
+                Map<String, Object> cancelled = orderService.cancelOrderByCustomer(id, cust, reason);
+                HttpUtils.sendJson(ex, 200, Map.of("success", true, "data", cancelled));
+            } catch (SecurityException e) {
+                HttpUtils.sendJson(ex, 403, Map.of("success", false, "error", e.getMessage()));
+            } catch (IllegalArgumentException e) {
+                HttpUtils.sendJson(ex, 400, Map.of("success", false, "error", e.getMessage()));
+            }
+            return;
+        }
         if ("GET".equalsIgnoreCase(method)) {
             List<Map<String, Object>> list = orderService.getOrders(qMap.get("q"), qMap.get("status"), qMap.get("sortBy"), qMap.get("sortDir"));
             HttpUtils.sendJson(ex, 200, Map.of("success", true, "data", list, "total", list.size()));
@@ -46,18 +66,24 @@ public class OrderController {
                 o.put("customerId", cust.get("id"));
                 customerService.syncOrderShippingToProfile(cust, o);
             }
-            Map<String, Object> saved = orderService.saveOrder(o);
-            HttpUtils.sendJson(ex, 201, Map.of("success", true, "data", saved));
+            try {
+                Map<String, Object> saved = orderService.saveOrder(o);
+                HttpUtils.sendJson(ex, 201, Map.of("success", true, "data", saved));
+            } catch (IllegalArgumentException e) {
+                HttpUtils.sendJson(ex, 400, Map.of("success", false, "error", e.getMessage()));
+            }
         } else if ("PATCH".equalsIgnoreCase(method) || "PUT".equalsIgnoreCase(method)) {
             String id = path.substring(path.lastIndexOf('/') + 1);
             Map<String, Object> updates = JsonUtils.fromJson(HttpUtils.readBody(ex), Map.class);
             updates.put("id", id);
-            Map<String, Object> saved = orderService.saveOrder(updates);
-            HttpUtils.sendJson(ex, 200, Map.of("success", true, "data", saved));
+            try {
+                Map<String, Object> saved = orderService.saveOrder(updates);
+                HttpUtils.sendJson(ex, 200, Map.of("success", true, "data", saved));
+            } catch (IllegalArgumentException e) {
+                HttpUtils.sendJson(ex, 400, Map.of("success", false, "error", e.getMessage()));
+            }
         } else if ("DELETE".equalsIgnoreCase(method)) {
-            String id = path.substring(path.lastIndexOf('/') + 1);
-            orderService.deleteOrder(id);
-            HttpUtils.sendJson(ex, 200, Map.of("success", true));
+            HttpUtils.sendJson(ex, 403, Map.of("success", false, "error", "Không được phép xóa đơn hàng của người dùng."));
         } else {
             HttpUtils.sendJson(ex, 405, Map.of("success", false, "error", "Method Not Allowed"));
         }

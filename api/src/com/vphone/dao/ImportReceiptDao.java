@@ -105,39 +105,53 @@ public class ImportReceiptDao {
 
     public void saveReceipt(Map<String, Object> r) throws SQLException {
         Connection c = DatabaseConfig.getConnection();
-        String sql = """
-            INSERT INTO import_receipts (
-                id, receipt_code, supplier_id, supplier_name, items_json,
-                total_quantity, total_amount, paid_amount, payment_status,
-                status, warehouse, note, created_at
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-            ON CONFLICT(id) DO UPDATE SET
-                supplier_id = excluded.supplier_id,
-                supplier_name = excluded.supplier_name,
-                items_json = excluded.items_json,
-                total_quantity = excluded.total_quantity,
-                total_amount = excluded.total_amount,
-                paid_amount = excluded.paid_amount,
-                payment_status = excluded.payment_status,
-                status = excluded.status,
-                warehouse = excluded.warehouse,
-                note = excluded.note
-        """;
-        try (PreparedStatement ps = c.prepareStatement(sql)) {
-            ps.setString(1, (String) r.get("id"));
-            ps.setString(2, (String) r.get("receiptCode"));
-            ps.setString(3, (String) r.get("supplierId"));
-            ps.setString(4, (String) r.get("supplierName"));
-            ps.setString(5, JsonUtils.toJson(r.get("items")));
-            ps.setInt(6, ((Number) r.getOrDefault("totalQuantity", 0)).intValue());
-            ps.setLong(7, ((Number) r.getOrDefault("totalAmount", 0L)).longValue());
-            ps.setLong(8, ((Number) r.getOrDefault("paidAmount", 0L)).longValue());
-            ps.setString(9, (String) r.getOrDefault("paymentStatus", "Đã thanh toán"));
-            ps.setString(10, (String) r.getOrDefault("status", "Hoàn tất"));
-            ps.setString(11, (String) r.getOrDefault("warehouse", "Kho Tổng VPhone"));
-            ps.setString(12, (String) r.getOrDefault("note", ""));
-            ps.setString(13, r.get("createdAt") != null ? (String) r.get("createdAt") : Instant.now().toString());
-            ps.executeUpdate();
+        String id = (String) r.get("id");
+        String code = (String) r.get("receiptCode");
+        String supId = (String) r.get("supplierId");
+        String supName = (String) r.get("supplierName");
+        String itemsJson = JsonUtils.toJson(r.get("items"));
+        int totalQty = ((Number) r.getOrDefault("totalQuantity", 0)).intValue();
+        long totalAmt = ((Number) r.getOrDefault("totalAmount", 0L)).longValue();
+        long paidAmt = ((Number) r.getOrDefault("paidAmount", 0L)).longValue();
+        String payStatus = (String) r.getOrDefault("paymentStatus", "Đã thanh toán");
+        String status = (String) r.getOrDefault("status", "Hoàn tất");
+        String wh = (String) r.getOrDefault("warehouse", "Kho Tổng VPhone");
+        String note = (String) r.getOrDefault("note", "");
+        String createdAt = r.get("createdAt") != null ? (String) r.get("createdAt") : Instant.now().toString();
+
+        try (PreparedStatement up = c.prepareStatement(
+            "UPDATE import_receipts SET supplier_id = ?, supplier_name = ?, items_json = ?, total_quantity = ?, total_amount = ?, paid_amount = ?, payment_status = ?, status = ?, warehouse = ?, note = ? WHERE id = ?"
+        )) {
+            up.setString(1, supId);
+            up.setString(2, supName);
+            up.setString(3, itemsJson);
+            up.setInt(4, totalQty);
+            up.setLong(5, totalAmt);
+            up.setLong(6, paidAmt);
+            up.setString(7, payStatus);
+            up.setString(8, status);
+            up.setString(9, wh);
+            up.setString(10, note);
+            up.setString(11, id);
+            if (up.executeUpdate() > 0) return;
+        }
+        try (PreparedStatement ins = c.prepareStatement(
+            "INSERT INTO import_receipts (id, receipt_code, supplier_id, supplier_name, items_json, total_quantity, total_amount, paid_amount, payment_status, status, warehouse, note, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
+        )) {
+            ins.setString(1, id);
+            ins.setString(2, code);
+            ins.setString(3, supId);
+            ins.setString(4, supName);
+            ins.setString(5, itemsJson);
+            ins.setInt(6, totalQty);
+            ins.setLong(7, totalAmt);
+            ins.setLong(8, paidAmt);
+            ins.setString(9, payStatus);
+            ins.setString(10, status);
+            ins.setString(11, wh);
+            ins.setString(12, note);
+            ins.setString(13, createdAt);
+            ins.executeUpdate();
         }
     }
 

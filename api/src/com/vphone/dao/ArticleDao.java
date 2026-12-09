@@ -82,7 +82,7 @@ public class ArticleDao {
         if (slugOrId == null || slugOrId.isBlank()) return null;
         String target = slugOrId.trim().toLowerCase();
         Connection c = DatabaseConfig.getConnection();
-        String sql = "SELECT * FROM articles WHERE LOWER(slug) = ? OR id = ? LIMIT 1";
+        String sql = "SELECT * FROM articles WHERE LOWER(slug) = ? OR id = ?" + DatabaseConfig.limitClause(1);
         try (PreparedStatement ps = c.prepareStatement(sql)) {
             ps.setString(1, target);
             ps.setString(2, slugOrId.trim());
@@ -104,36 +104,52 @@ public class ArticleDao {
 
     public void saveArticle(Map<String, Object> a) throws SQLException {
         Connection c = DatabaseConfig.getConnection();
-        String sql = """
-            INSERT INTO articles (id, slug, title, category, read_time, published_at, author, excerpt, content_json, html_content, image, is_visible)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-            ON CONFLICT(id) DO UPDATE SET
-                slug = excluded.slug,
-                title = excluded.title,
-                category = excluded.category,
-                read_time = excluded.read_time,
-                published_at = excluded.published_at,
-                author = excluded.author,
-                excerpt = excluded.excerpt,
-                content_json = excluded.content_json,
-                html_content = excluded.html_content,
-                image = excluded.image,
-                is_visible = excluded.is_visible
-        """;
-        try (PreparedStatement ps = c.prepareStatement(sql)) {
-            ps.setString(1, (String) a.get("id"));
-            ps.setString(2, (String) a.get("slug"));
-            ps.setString(3, (String) a.get("title"));
-            ps.setString(4, (String) a.get("category"));
-            ps.setString(5, (String) a.get("readTime"));
-            ps.setString(6, (String) a.get("publishedAt"));
-            ps.setString(7, (String) a.get("author"));
-            ps.setString(8, (String) a.get("excerpt"));
-            ps.setString(9, JsonUtils.toJson(a.get("content")));
-            ps.setString(10, (String) a.getOrDefault("htmlContent", ""));
-            ps.setString(11, (String) a.get("image"));
-            ps.setInt(12, Boolean.TRUE.equals(a.get("isVisible")) ? 1 : 0);
-            ps.executeUpdate();
+        String id = (String) a.get("id");
+        String slug = (String) a.get("slug");
+        String title = (String) a.get("title");
+        String cat = (String) a.get("category");
+        String rt = (String) a.get("readTime");
+        String pub = (String) a.get("publishedAt");
+        String auth = (String) a.get("author");
+        String exc = (String) a.get("excerpt");
+        String cJson = JsonUtils.toJson(a.get("content"));
+        String hContent = (String) a.getOrDefault("htmlContent", "");
+        String img = (String) a.get("image");
+        int vis = Boolean.TRUE.equals(a.get("isVisible")) ? 1 : 0;
+
+        try (PreparedStatement up = c.prepareStatement(
+            "UPDATE articles SET slug = ?, title = ?, category = ?, read_time = ?, published_at = ?, author = ?, excerpt = ?, content_json = ?, html_content = ?, image = ?, is_visible = ? WHERE id = ?"
+        )) {
+            up.setString(1, slug);
+            up.setString(2, title);
+            up.setString(3, cat);
+            up.setString(4, rt);
+            up.setString(5, pub);
+            up.setString(6, auth);
+            up.setString(7, exc);
+            up.setString(8, cJson);
+            up.setString(9, hContent);
+            up.setString(10, img);
+            up.setInt(11, vis);
+            up.setString(12, id);
+            if (up.executeUpdate() > 0) return;
+        }
+        try (PreparedStatement ins = c.prepareStatement(
+            "INSERT INTO articles (id, slug, title, category, read_time, published_at, author, excerpt, content_json, html_content, image, is_visible) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
+        )) {
+            ins.setString(1, id);
+            ins.setString(2, slug);
+            ins.setString(3, title);
+            ins.setString(4, cat);
+            ins.setString(5, rt);
+            ins.setString(6, pub);
+            ins.setString(7, auth);
+            ins.setString(8, exc);
+            ins.setString(9, cJson);
+            ins.setString(10, hContent);
+            ins.setString(11, img);
+            ins.setInt(12, vis);
+            ins.executeUpdate();
         }
     }
 

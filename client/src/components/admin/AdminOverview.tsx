@@ -102,7 +102,7 @@ export function AdminOverview() {
   const validRevenue = useMemo(
     () =>
       filteredOrders
-        .filter((o) => o.status !== 'Đã hủy')
+        .filter((o) => o.status === 'Hoàn tất' && o.paymentStatus === 'PAID')
         .reduce((sum, o) => sum + (o.totalAmount || 0), 0),
     [filteredOrders]
   );
