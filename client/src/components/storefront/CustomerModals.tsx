@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   AlertTriangle,
   Check,
@@ -12,6 +12,7 @@ import {
   QrCode,
   RefreshCw,
   Save,
+  Search,
   User,
   X,
 } from 'lucide-react';
@@ -23,7 +24,7 @@ import {
   apiGetPaymentConfig,
   type PaymentBankConfig,
 } from '../../api';
-import type { Order } from '../../types/cms';
+import type { Order, OrderStatus } from '../../types/cms';
 import { formatVND } from '../../utils/storeLogic';
 
 export function CustomerModals() {
@@ -358,6 +359,47 @@ function CustomerAccountModal({
   const [qrOrderCode, setQrOrderCode] = useState<string | null>(null);
   const [checkingCode, setCheckingCode] = useState<string | null>(null);
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
+  const [orderStatusTab, setOrderStatusTab] = useState<'all' | OrderStatus>('all');
+  const [orderSearch, setOrderSearch] = useState('');
+
+  const CUSTOMER_ORDER_TABS: Array<{ key: 'all' | OrderStatus; label: string }> = [
+    { key: 'all', label: 'Tất cả' },
+    { key: 'Chờ xác nhận', label: 'Chờ xác nhận' },
+    { key: 'Đã xác nhận', label: 'Đã xác nhận' },
+    { key: 'Đang giao 2H', label: 'Đang giao 2H' },
+    { key: 'Hoàn tất', label: 'Hoàn tất' },
+    { key: 'Đã hủy', label: 'Đã hủy' },
+  ];
+
+  const orderStatusCounts = useMemo(() => {
+    const counts: Record<string, number> = { all: orders.length };
+    CUSTOMER_ORDER_TABS.forEach((t) => {
+      if (t.key !== 'all') counts[t.key] = 0;
+    });
+    orders.forEach((o) => {
+      counts[o.status] = (counts[o.status] ?? 0) + 1;
+    });
+    return counts;
+  }, [orders]);
+
+  const filteredCustomerOrders = useMemo(() => {
+    const q = orderSearch.trim().toLowerCase();
+    return orders.filter((ord) => {
+      if (orderStatusTab !== 'all' && ord.status !== orderStatusTab) return false;
+      if (!q) return true;
+      const itemText = (ord.items || [])
+        .map((i) => `${i.name} ${i.storage || ''} ${i.colorName || ''}`)
+        .join(' ')
+        .toLowerCase();
+      return (
+        ord.orderCode.toLowerCase().includes(q) ||
+        itemText.includes(q) ||
+        (ord.customerAddress || '').toLowerCase().includes(q) ||
+        (ord.paymentMethod || '').toLowerCase().includes(q) ||
+        (ord.note || '').toLowerCase().includes(q)
+      );
+    });
+  }, [orders, orderStatusTab, orderSearch]);
 
   const [fullName, setFullName] = useState(customer.fullName || '');
   const [phone, setPhone] = useState(customer.phone || '');
@@ -501,7 +543,8 @@ function CustomerAccountModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-[2px]"
+      data-lenis-prevent
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-[2px] overscroll-contain"
       onClick={onClose}
     >
       <div
@@ -509,7 +552,7 @@ function CustomerAccountModal({
         aria-modal="true"
         aria-label="Quản lý tài khoản khách hàng"
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-3xl max-h-[88vh] bg-[#F9F8F6] border border-[#E5E2DC] rounded-sm shadow-2xl flex flex-col overflow-hidden"
+        className="w-[95vw] max-w-5xl h-[90vh] bg-[#F9F8F6] border border-[#E5E2DC] rounded-sm shadow-2xl flex flex-col overflow-hidden"
       >
         {/* Header */}
         <div className="px-6 py-4 bg-white border-b border-[#E5E2DC] flex items-center justify-between gap-4">
@@ -572,11 +615,14 @@ function CustomerAccountModal({
         </div>
 
         {/* Body */}
-        <div className="flex-1 overflow-y-auto p-6">
+        <div
+          data-lenis-prevent
+          className="flex-1 overflow-y-auto overscroll-contain p-6"
+        >
           {tab === 'orders' ? (
             <div className="space-y-4">
-              <div className="flex items-center justify-between">
-                <p className="text-xs text-[#666560]">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <p className="text-xs sm:text-sm text-[#666560]">
                   Hiển thị các đơn hàng đã đặt theo tài khoản hoặc số điện thoại{' '}
                   <strong className="text-[#1A1A18]">{customer.phone}</strong>
                 </p>
@@ -584,15 +630,67 @@ function CustomerAccountModal({
                   type="button"
                   onClick={loadOrders}
                   disabled={loadingOrders}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold bg-white border border-[#E5E2DC] hover:border-[#9E1B1E] rounded-sm cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold bg-white border border-[#E5E2DC] hover:border-[#9E1B1E] rounded-sm cursor-pointer shrink-0 self-start sm:self-auto"
                 >
                   <RefreshCw className={`w-3.5 h-3.5 ${loadingOrders ? 'animate-spin' : ''}`} />
                   <span>Làm mới</span>
                 </button>
               </div>
 
+              {/* Search & Status Tabs */}
+              <div className="bg-white border border-[#E5E2DC] rounded-sm p-3.5 space-y-3">
+                <div className="relative">
+                  <Search className="w-4 h-4 text-[#666560] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                  <input
+                    type="text"
+                    value={orderSearch}
+                    onChange={(e) => setOrderSearch(e.target.value)}
+                    placeholder="Tìm kiếm theo mã đơn hàng, tên sản phẩm, địa chỉ..."
+                    className="w-full h-10 pl-9 pr-8 text-sm bg-[#F9F8F6] border border-[#E5E2DC] focus:border-[#9E1B1E] focus:bg-white focus:outline-none rounded-sm"
+                  />
+                  {orderSearch && (
+                    <button
+                      type="button"
+                      onClick={() => setOrderSearch('')}
+                      aria-label="Xóa tìm kiếm"
+                      className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#666560] hover:text-[#1A1A18] cursor-pointer"
+                    >
+                      <X className="w-4 h-4" />
+                    </button>
+                  )}
+                </div>
+
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {CUSTOMER_ORDER_TABS.map((t) => {
+                    const active = orderStatusTab === t.key;
+                    const count = orderStatusCounts[t.key] ?? 0;
+                    return (
+                      <button
+                        key={t.key}
+                        type="button"
+                        onClick={() => setOrderStatusTab(t.key)}
+                        className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-sm border transition-colors cursor-pointer ${
+                          active
+                            ? 'bg-[#9E1B1E] text-white border-[#9E1B1E]'
+                            : 'bg-[#F9F8F6] text-[#1A1A18] border-[#E5E2DC] hover:bg-[#F2EFE9]'
+                        }`}
+                      >
+                        <span>{t.label}</span>
+                        <span
+                          className={`px-1.5 py-0.5 text-[10px] rounded-full tabular-nums ${
+                            active ? 'bg-white/20 text-white' : 'bg-[#E5E2DC]/80 text-[#666560]'
+                          }`}
+                        >
+                          {count}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
               {loadingOrders ? (
-                <div className="py-12 text-center text-xs text-[#666560]">
+                <div className="py-12 text-center text-sm text-[#666560]">
                   Đang tải danh sách đơn hàng...
                 </div>
               ) : orders.length === 0 ? (
@@ -603,11 +701,21 @@ function CustomerAccountModal({
                     Hãy chọn sản phẩm yêu thích và đặt hàng, toàn bộ lịch sử đơn sẽ hiển thị tại đây.
                   </p>
                 </div>
+              ) : filteredCustomerOrders.length === 0 ? (
+                <div className="bg-white border border-[#E5E2DC] rounded-sm p-10 text-center space-y-2">
+                  <Package className="w-8 h-8 text-[#666560]/50 mx-auto" />
+                  <p className="text-sm font-semibold text-[#1A1A18]">Không tìm thấy đơn hàng phù hợp</p>
+                  <p className="text-xs text-[#666560]">
+                    Thử đổi từ khóa tìm kiếm hoặc chọn tab trạng thái khác.
+                  </p>
+                </div>
               ) : (
-                <div className="space-y-3.5">
-                  {orders.map((ord) => {
+                <div className="space-y-4">
+                  {filteredCustomerOrders.map((ord) => {
                     const isUnpaidTransfer =
-                      ord.paymentMethod === 'Chuyển khoản' && ord.paymentStatus !== 'PAID';
+                      ord.paymentMethod === 'Chuyển khoản' &&
+                      ord.paymentStatus !== 'PAID' &&
+                      ord.status !== 'Đã hủy';
                     const showQr = qrOrderCode === ord.orderCode && isUnpaidTransfer;
                     const memoPrefix = (bankConfig?.transferPrefix || 'VPHONE').trim().toUpperCase();
                     const memo = `${memoPrefix} ${ord.orderCode.replace(/[^A-Za-z0-9]/g, '').toUpperCase()}`;

@@ -66,6 +66,7 @@ export function CartDrawer() {
   const [shippingMethod, setShippingMethod] = useState<'Giao hỏa tốc 2H' | 'Nhận tại showroom'>('Giao hỏa tốc 2H');
   const [selectedShowroom, setSelectedShowroom] = useState('');
   const [customerAddress, setCustomerAddress] = useState('');
+  const [useTempAddress, setUseTempAddress] = useState(false);
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('COD');
   const paymentMethodTouchedRef = useRef(false);
   const [note, setNote] = useState('');
@@ -110,17 +111,20 @@ export function CartDrawer() {
     if (customer) {
       setCustomerName((prev) => prev || customer.fullName || '');
       setCustomerPhone((prev) => prev || customer.phone || '');
-      setCustomerAddress((prev) => prev || customer.address || '');
+      if (!useTempAddress) {
+        setCustomerAddress((prev) => prev || customer.address || '');
+      }
     } else {
       setCustomerName('');
       setCustomerPhone('');
       setCustomerAddress('');
+      setUseTempAddress(false);
     }
-  }, [isCartOpen, step, customer]);
+  }, [isCartOpen, step, customer, useTempAddress]);
 
   useEffect(() => {
     if (!isCartOpen) {
-      if (step === 'success') {
+      if (step === 'success' || step === 'payment') {
         setStep('cart');
         setConfirmedOrder(null);
         paymentMethodTouchedRef.current = false;
@@ -227,6 +231,7 @@ export function CartDrawer() {
     setIsSubmitting(true);
     try {
       const created = await placeOrder({
+        customerId: customer?.id,
         customerName,
         customerPhone,
         customerAddress: finalAddress,
@@ -515,7 +520,8 @@ export function CartDrawer() {
               </div>
 
               {confirmedOrder.paymentMethod === 'Chuyển khoản' &&
-                confirmedOrder.paymentStatus !== 'PAID' && (
+                confirmedOrder.paymentStatus !== 'PAID' &&
+                confirmedOrder.status !== 'Đã hủy' && (
                   <button
                     type="button"
                     onClick={() => setStep('payment')}
@@ -771,20 +777,48 @@ export function CartDrawer() {
                 </div>
               ) : (
                 <div>
-                  <label
-                    htmlFor="checkout-address"
-                    className="block text-xs font-semibold uppercase tracking-wider text-[#1A1A18] mb-1.5"
-                  >
-                    Địa chỉ nhận hàng *
-                  </label>
+                  <div className="flex items-center justify-between gap-2 mb-1.5">
+                    <label
+                      htmlFor="checkout-address"
+                      className="block text-xs font-semibold uppercase tracking-wider text-[#1A1A18]"
+                    >
+                      Địa chỉ nhận hàng *
+                    </label>
+                    {customer?.address && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (useTempAddress) {
+                            setUseTempAddress(false);
+                            setCustomerAddress(customer.address || '');
+                          } else {
+                            setUseTempAddress(true);
+                            setCustomerAddress('');
+                          }
+                        }}
+                        className="text-[11px] font-semibold text-[#9E1B1E] hover:underline cursor-pointer"
+                      >
+                        {useTempAddress ? 'Dùng địa chỉ mặc định' : 'Giao địa chỉ khác (tạm thời)'}
+                      </button>
+                    )}
+                  </div>
                   <textarea
                     id="checkout-address"
                     rows={2}
                     value={customerAddress}
                     onChange={(e) => setCustomerAddress(e.target.value)}
-                    placeholder="Số nhà, đường, phường/xã, quận/huyện, tỉnh/thành..."
+                    placeholder={
+                      useTempAddress
+                        ? 'Nhập địa chỉ nhận hàng tạm thời cho đơn này...'
+                        : 'Số nhà, đường, phường/xã, quận/huyện, tỉnh/thành...'
+                    }
                     className="w-full p-3.5 text-sm bg-white border border-[#E5E2DC] focus:border-[#9E1B1E] focus:outline-none rounded-sm"
                   />
+                  {useTempAddress && (
+                    <p className="text-[11px] text-[#666560] mt-1">
+                      Đang dùng địa chỉ tạm thời cho đơn này (không làm thay đổi địa chỉ mặc định trong hồ sơ).
+                    </p>
+                  )}
                   {errors.customerAddress && (
                     <p className="text-xs text-[#9E1B1E] mt-1">{errors.customerAddress}</p>
                   )}

@@ -173,6 +173,7 @@ export function calculateCartTotals(cart: CartItem[]): CartTotals {
 }
 
 export interface CheckoutInput {
+  customerId?: string;
   customerName: string;
   customerPhone: string;
   customerAddress: string;
@@ -217,6 +218,7 @@ export function createOrderFromCart(
   return {
     id,
     orderCode: `VP-${nextNumber}`,
+    ...(input.customerId ? { customerId: input.customerId } : {}),
     customerName: input.customerName.trim(),
     customerPhone: input.customerPhone.trim(),
     customerAddress: input.customerAddress.trim(),

@@ -70,18 +70,26 @@ public class OrderDao {
 
     public List<Map<String, Object>> findByCustomer(String customerId, String phone) throws SQLException {
         String cleanPhone = phone != null ? phone.replaceAll("[^0-9]", "") : "";
-        String sql = """
-            SELECT * FROM orders
-            WHERE customer_id = ?
-               OR (? != '' AND REPLACE(REPLACE(REPLACE(customer_phone, ' ', ''), '.', ''), '-', '') = ?)
-            ORDER BY created_at DESC
-        """;
+        boolean hasPhone = !cleanPhone.isEmpty();
+        String sql = hasPhone
+            ? """
+                SELECT * FROM orders
+                WHERE customer_id = ?
+                   OR REPLACE(REPLACE(REPLACE(customer_phone, ' ', ''), '.', ''), '-', '') = ?
+                ORDER BY created_at DESC
+            """
+            : """
+                SELECT * FROM orders
+                WHERE customer_id = ?
+                ORDER BY created_at DESC
+            """;
         List<Map<String, Object>> list = new ArrayList<>();
         Connection c = DatabaseConfig.getConnection();
         try (PreparedStatement ps = c.prepareStatement(sql)) {
             ps.setString(1, customerId);
-            ps.setString(2, cleanPhone);
-            ps.setString(3, cleanPhone);
+            if (hasPhone) {
+                ps.setString(2, cleanPhone);
+            }
             try (ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) {
                     list.add(mapOrderRow(rs));
