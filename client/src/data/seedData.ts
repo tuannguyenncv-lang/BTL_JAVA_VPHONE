@@ -22,7 +22,7 @@ export const SEED_CMS_STATE: CMSState = {
     title: 'Trải Nghiệm Thực Tế — Trên Tay Flagship Titanium 2026',
     subtitle:
       'Cận cảnh quy trình mở hộp nguyên seal, đánh giá độ hoàn thiện khung viền Titanium và hệ thống camera tiềm vọng thế hệ mới tại phòng studio VPhone.',
-    videoUrl: 'https://www.youtube.com/watch?v=xqyUdNxWazA',
+    videoUrl: 'https://www.youtube.com/watch?v=MRtg6A1f2Ko',
     thumbnailImage: MEDIA_ASSETS.editorialJournal,
     duration: '04:18',
     isVisible: true,

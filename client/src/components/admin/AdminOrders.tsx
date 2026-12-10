@@ -1,9 +1,8 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
-import { Eye, Trash2, X, Phone, MapPin, CreditCard, Clock, Calendar, FileSpreadsheet } from 'lucide-react';
+import { Eye, Trash2, X, Phone, MapPin, CreditCard, Clock, Calendar, FileSpreadsheet, CheckCircle2 } from 'lucide-react';
 import {
   apiGetOrders,
   apiSaveOrder,
-  apiDeleteOrder,
   apiGetAppointments,
   apiSaveAppointment,
   apiDeleteAppointment,
@@ -23,6 +22,22 @@ const ORDER_STATUSES: OrderStatus[] = [
   'Hoàn tất',
   'Đã hủy',
 ];
+
+const ORDER_STATUS_RANK: Record<OrderStatus, number> = {
+  'Chờ xác nhận': 0,
+  'Đã xác nhận': 1,
+  'Đang giao 2H': 2,
+  'Hoàn tất': 3,
+  'Đã hủy': 99,
+};
+
+function canTransitionOrderStatus(order: Order, target: OrderStatus): boolean {
+  if (target === order.status) return true;
+  if (order.status === 'Hoàn tất' || order.status === 'Đã hủy') return false;
+  if (target === 'Đã hủy') return true;
+  if (target === 'Hoàn tất' && order.paymentStatus !== 'PAID') return false;
+  return ORDER_STATUS_RANK[target] >= ORDER_STATUS_RANK[order.status];
+}
 
 const APPOINTMENT_STATUSES: AppointmentStatus[] = [
   'Chờ xác nhận',
@@ -50,7 +65,11 @@ export function AdminOrders() {
 
   // Modals state
   const [viewingOrder, setViewingOrder] = useState<Order | null>(null);
-  const [deletingOrder, setDeletingOrder] = useState<Order | null>(null);
+  const [orderActionError, setOrderActionError] = useState<string | null>(null);
+  const [orderActionSuccess, setOrderActionSuccess] = useState<string | null>(null);
+  const [selectedOrderIds, setSelectedOrderIds] = useState<string[]>([]);
+  const [bulkTargetStatus, setBulkTargetStatus] = useState<OrderStatus>('Đã xác nhận');
+  const [bulkUpdating, setBulkUpdating] = useState(false);
   const [deletingAppointment, setDeletingAppointment] = useState<Appointment | null>(null);
   const [exportOpen, setExportOpen] = useState(false);
 
@@ -119,7 +138,6 @@ export function AdminOrders() {
     try {
       const res = await apiGetOrders({
         q: searchQuery.trim() || undefined,
-        status: statusFilter !== 'all' ? statusFilter : undefined,
         sortBy,
         sortDir,
       });
@@ -130,7 +148,43 @@ export function AdminOrders() {
     } finally {
       setOrdersLoading(false);
     }
-  }, [searchQuery, statusFilter, sortBy, sortDir]);
+  }, [searchQuery, sortBy, sortDir]);
+
+  const statusCounts = useMemo(() => {
+    const counts: Record<string, number> = { all: orders.length };
+    ORDER_STATUSES.forEach((st) => {
+      counts[st] = 0;
+    });
+    orders.forEach((o) => {
+      counts[o.status] = (counts[o.status] ?? 0) + 1;
+    });
+    return counts;
+  }, [orders]);
+
+  const filteredOrders = useMemo(() => {
+    if (statusFilter === 'all') return orders;
+    return orders.filter((o) => o.status === statusFilter);
+  }, [orders, statusFilter]);
+
+  const allFilteredSelected =
+    filteredOrders.length > 0 && filteredOrders.every((o) => selectedOrderIds.includes(o.id));
+
+  const toggleSelectOrder = (id: string) => {
+    setSelectedOrderIds((prev) =>
+      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id],
+    );
+  };
+
+  const toggleSelectAllFiltered = () => {
+    if (allFilteredSelected) {
+      const filteredSet = new Set(filteredOrders.map((o) => o.id));
+      setSelectedOrderIds((prev) => prev.filter((id) => !filteredSet.has(id)));
+    } else {
+      const next = new Set(selectedOrderIds);
+      filteredOrders.forEach((o) => next.add(o.id));
+      setSelectedOrderIds(Array.from(next));
+    }
+  };
 
   const fetchAppointments = useCallback(async () => {
     setAppointmentsLoading(true);
@@ -162,20 +216,43 @@ export function AdminOrders() {
   };
 
   const handleUpdateOrderStatus = async (order: Order, newStatus: OrderStatus) => {
+    setOrderActionError(null);
+    if (!canTransitionOrderStatus(order, newStatus)) {
+      if (newStatus === 'Hoàn tất' && order.paymentStatus !== 'PAID') {
+        setOrderActionError('Đơn hàng phải được xác nhận thanh toán trước khi chuyển sang Hoàn tất.');
+      } else {
+        setOrderActionError(`Không thể chuyển trạng thái từ "${order.status}" sang "${newStatus}".`);
+      }
+      return;
+    }
     const updated = { ...order, status: newStatus };
-    await apiSaveOrder(updated);
+    const res = await apiSaveOrder(updated);
+    if (!res.success) {
+      setOrderActionError(res.error || 'Không thể cập nhật trạng thái đơn hàng.');
+      return;
+    }
+    const saved = res.data || updated;
     if (viewingOrder && viewingOrder.id === order.id) {
-      setViewingOrder(updated);
+      setViewingOrder(saved);
     }
     await fetchOrders();
   };
 
-  const handleDeleteOrder = async () => {
-    if (!deletingOrder) return;
-    await apiDeleteOrder(deletingOrder.id);
-    setDeletingOrder(null);
-    if (viewingOrder && viewingOrder.id === deletingOrder.id) {
-      setViewingOrder(null);
+  const handleConfirmOrderPaid = async (order: Order) => {
+    setOrderActionError(null);
+    if (order.status === 'Đã hủy') {
+      setOrderActionError('Không thể xác nhận thanh toán cho đơn hàng đã hủy.');
+      return;
+    }
+    const updated: Order = { ...order, paymentStatus: 'PAID' };
+    const res = await apiSaveOrder(updated);
+    if (!res.success) {
+      setOrderActionError(res.error || 'Không thể xác nhận thanh toán đơn hàng.');
+      return;
+    }
+    const saved = res.data || updated;
+    if (viewingOrder && viewingOrder.id === order.id) {
+      setViewingOrder(saved);
     }
     await fetchOrders();
   };
@@ -193,7 +270,124 @@ export function AdminOrders() {
     await fetchAppointments();
   };
 
+  const handleBulkUpdateStatus = async () => {
+    if (selectedOrderIds.length === 0) return;
+    setOrderActionError(null);
+    setOrderActionSuccess(null);
+    setBulkUpdating(true);
+    try {
+      const targets = orders.filter((o) => selectedOrderIds.includes(o.id));
+      let okCount = 0;
+      const failedMsgs: string[] = [];
+
+      for (const ord of targets) {
+        if (!canTransitionOrderStatus(ord, bulkTargetStatus)) {
+          const reason =
+            bulkTargetStatus === 'Hoàn tất' && ord.paymentStatus !== 'PAID'
+              ? 'chưa thanh toán'
+              : `từ "${ord.status}" sang "${bulkTargetStatus}" không hợp lệ`;
+          failedMsgs.push(`#${ord.orderCode} (${reason})`);
+          continue;
+        }
+        if (ord.status === bulkTargetStatus) {
+          okCount += 1;
+          continue;
+        }
+        const res = await apiSaveOrder({ ...ord, status: bulkTargetStatus });
+        if (res.success) {
+          okCount += 1;
+        } else {
+          failedMsgs.push(`#${ord.orderCode} (${res.error || 'lỗi cập nhật'})`);
+        }
+      }
+
+      if (okCount > 0) {
+        setOrderActionSuccess(`Đã cập nhật trạng thái "${bulkTargetStatus}" cho ${okCount}/${targets.length} đơn hàng.`);
+      }
+      if (failedMsgs.length > 0) {
+        setOrderActionError(`Một số đơn chưa thể cập nhật: ${failedMsgs.join(', ')}.`);
+      }
+      setSelectedOrderIds([]);
+      await fetchOrders();
+    } finally {
+      setBulkUpdating(false);
+    }
+  };
+
+  const handleBulkConfirmPaid = async () => {
+    if (selectedOrderIds.length === 0) return;
+    setOrderActionError(null);
+    setOrderActionSuccess(null);
+    setBulkUpdating(true);
+    try {
+      const targets = orders.filter(
+        (o) => selectedOrderIds.includes(o.id) && o.paymentStatus !== 'PAID' && o.status !== 'Đã hủy',
+      );
+      if (targets.length === 0) {
+        setOrderActionError('Không có đơn hàng nào cần xác nhận thanh toán trong danh sách đã chọn.');
+        return;
+      }
+      let okCount = 0;
+      const failedMsgs: string[] = [];
+      for (const ord of targets) {
+        const res = await apiSaveOrder({ ...ord, paymentStatus: 'PAID' });
+        if (res.success) {
+          okCount += 1;
+        } else {
+          failedMsgs.push(`#${ord.orderCode} (${res.error || 'lỗi'})`);
+        }
+      }
+      if (okCount > 0) {
+        setOrderActionSuccess(`Đã xác nhận thanh toán cho ${okCount} đơn hàng.`);
+      }
+      if (failedMsgs.length > 0) {
+        setOrderActionError(`Lỗi xác nhận thanh toán: ${failedMsgs.join(', ')}.`);
+      }
+      setSelectedOrderIds([]);
+      await fetchOrders();
+    } finally {
+      setBulkUpdating(false);
+    }
+  };
+
   const orderColumns: DataTableColumn<Order>[] = [
+    {
+      key: 'select',
+      label: '',
+      align: 'center',
+      headerClassName: 'w-10',
+      cellClassName: 'w-10',
+      headerRender: () => (
+        <input
+          type="checkbox"
+          checked={allFilteredSelected}
+          onChange={toggleSelectAllFiltered}
+          aria-label="Chọn tất cả đơn hàng"
+          className="w-3.5 h-3.5 accent-[#9E1B1E] cursor-pointer"
+        />
+      ),
+      render: (o) => (
+        <input
+          type="checkbox"
+          checked={selectedOrderIds.includes(o.id)}
+          onChange={() => toggleSelectOrder(o.id)}
+          aria-label={`Chọn đơn hàng ${o.orderCode}`}
+          className="w-3.5 h-3.5 accent-[#9E1B1E] cursor-pointer"
+        />
+      ),
+    },
+    {
+      key: 'stt',
+      label: 'STT',
+      align: 'center',
+      headerClassName: 'w-12',
+      cellClassName: 'w-12',
+      render: (_, index) => (
+        <span className="text-xs font-medium text-[#666560] tabular-nums">
+          {index + 1}
+        </span>
+      ),
+    },
     {
       key: 'orderCode',
       label: 'Mã đơn',
@@ -249,6 +443,17 @@ export function AdminOrders() {
           >
             {o.paymentStatus === 'PAID' ? 'Đã thanh toán' : 'Chưa thanh toán'}
           </span>
+          {o.paymentStatus !== 'PAID' && o.status !== 'Đã hủy' && (
+            <button
+              type="button"
+              onClick={() => handleConfirmOrderPaid(o)}
+              className="inline-flex items-center gap-1 px-2 py-0.5 text-[10px] font-semibold bg-emerald-600 hover:bg-emerald-700 text-white rounded-sm w-fit transition-colors cursor-pointer"
+              title="Xác nhận khách đã thanh toán đơn hàng này"
+            >
+              <CheckCircle2 className="w-3 h-3" />
+              Xác nhận thanh toán
+            </button>
+          )}
         </div>
       ),
     },
@@ -258,8 +463,11 @@ export function AdminOrders() {
       render: (o) => (
         <select
           value={o.status}
+          disabled={o.status === 'Hoàn tất' || o.status === 'Đã hủy'}
           onChange={(e) => handleUpdateOrderStatus(o, e.target.value as OrderStatus)}
-          className={`text-xs font-semibold px-2 py-1 border rounded-sm focus:outline-none cursor-pointer ${
+          className={`text-xs font-semibold px-2 py-1 border rounded-sm focus:outline-none ${
+            o.status === 'Hoàn tất' || o.status === 'Đã hủy' ? 'cursor-not-allowed opacity-90' : 'cursor-pointer'
+          } ${
             o.status === 'Chờ xác nhận'
               ? 'bg-amber-50 text-amber-800 border-amber-300'
               : o.status === 'Đã xác nhận'
@@ -271,11 +479,14 @@ export function AdminOrders() {
               : 'bg-red-50 text-red-800 border-red-300'
           }`}
         >
-          {ORDER_STATUSES.map((st) => (
-            <option key={st} value={st}>
-              {st}
-            </option>
-          ))}
+          {ORDER_STATUSES.map((st) => {
+            const allowed = canTransitionOrderStatus(o, st);
+            return (
+              <option key={st} value={st} disabled={!allowed}>
+                {st}{st === 'Hoàn tất' && o.paymentStatus !== 'PAID' ? ' (Cần thanh toán)' : ''}
+              </option>
+            );
+          })}
         </select>
       ),
     },
@@ -302,14 +513,6 @@ export function AdminOrders() {
             className="p-1.5 text-[#666560] hover:text-[#9E1B1E] hover:bg-[#F2EFE9] rounded-sm transition-colors cursor-pointer"
           >
             <Eye className="w-4 h-4" />
-          </button>
-          <button
-            type="button"
-            onClick={() => setDeletingOrder(o)}
-            title="Xóa đơn hàng"
-            className="p-1.5 text-[#666560] hover:text-red-600 hover:bg-red-50 rounded-sm transition-colors cursor-pointer"
-          >
-            <Trash2 className="w-4 h-4 text-red-500" />
           </button>
         </div>
       ),
@@ -358,33 +561,127 @@ export function AdminOrders() {
 
       {subTab === 'orders' ? (
         <>
+          {orderActionSuccess && (
+            <div className="p-3 text-xs text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-sm flex items-center justify-between gap-2">
+              <span>{orderActionSuccess}</span>
+              <button
+                type="button"
+                onClick={() => setOrderActionSuccess(null)}
+                className="text-emerald-600 hover:text-emerald-800 font-semibold cursor-pointer"
+              >
+                Đóng
+              </button>
+            </div>
+          )}
+          {orderActionError && (
+            <div className="p-3 text-xs text-red-700 bg-red-50 border border-red-200 rounded-sm flex items-center justify-between gap-2">
+              <span>{orderActionError}</span>
+              <button
+                type="button"
+                onClick={() => setOrderActionError(null)}
+                className="text-red-500 hover:text-red-700 font-semibold cursor-pointer"
+              >
+                Đóng
+              </button>
+            </div>
+          )}
+
+          {/* Status Tabs Bar */}
+          <div className="w-full bg-white border border-[#E5E2DC] rounded-sm p-2 flex flex-wrap items-center gap-1.5">
+            {[
+              { key: 'all', label: 'Tất cả' },
+              ...ORDER_STATUSES.map((st) => ({ key: st, label: st })),
+            ].map((tab) => {
+              const active = statusFilter === tab.key;
+              const count = statusCounts[tab.key] ?? 0;
+              return (
+                <button
+                  key={tab.key}
+                  type="button"
+                  onClick={() => {
+                    setStatusFilter(tab.key);
+                    setSelectedOrderIds([]);
+                  }}
+                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-sm border transition-colors cursor-pointer ${
+                    active
+                      ? 'bg-[#9E1B1E] text-white border-[#9E1B1E]'
+                      : 'bg-[#F9F8F6] text-[#1A1A18] border-[#E5E2DC] hover:bg-[#F2EFE9]'
+                  }`}
+                >
+                  <span>{tab.label}</span>
+                  <span
+                    className={`px-1.5 py-0.5 text-[10px] rounded-full tabular-nums ${
+                      active ? 'bg-white/20 text-white' : 'bg-[#E5E2DC]/70 text-[#666560]'
+                    }`}
+                  >
+                    {count}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+
           {/* Full-width Search Filter Bar */}
           <SearchFilterBar
             searchValue={searchQuery}
             onSearchChange={setSearchQuery}
             placeholder="Tìm theo mã đơn hàng, tên khách hàng, số điện thoại..."
-            totalLabel={`Tổng cộng: ${ordersTotal} đơn hàng`}
-            filters={
-              <select
-                value={statusFilter}
-                onChange={(e) => setStatusFilter(e.target.value)}
-                className="h-10 px-3 text-xs font-medium border border-[#E2DFD8] rounded-lg bg-white focus:outline-none focus:border-[#9E1B1E]"
-              >
-                <option value="all">Tất cả trạng thái</option>
-                {ORDER_STATUSES.map((st) => (
-                  <option key={st} value={st}>
-                    {st}
-                  </option>
-                ))}
-              </select>
-            }
+            totalLabel={`Hiển thị: ${filteredOrders.length} / ${ordersTotal} đơn hàng`}
           />
+
+          {/* Bulk Action Bar */}
+          {selectedOrderIds.length > 0 && (
+            <div className="w-full bg-[#F9F8F6] border border-[#9E1B1E]/30 rounded-sm px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-center gap-2 text-xs text-[#1A1A18]">
+                <span>
+                  Đã chọn <strong className="text-[#9E1B1E] tabular-nums">{selectedOrderIds.length}</strong> đơn hàng
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setSelectedOrderIds([])}
+                  className="text-[11px] text-[#666560] hover:text-[#1A1A18] underline cursor-pointer"
+                >
+                  Bỏ chọn
+                </button>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <select
+                  value={bulkTargetStatus}
+                  onChange={(e) => setBulkTargetStatus(e.target.value as OrderStatus)}
+                  disabled={bulkUpdating}
+                  className="h-9 px-3 text-xs font-semibold border border-[#E2DFD8] rounded-sm bg-white focus:outline-none focus:border-[#9E1B1E]"
+                >
+                  {ORDER_STATUSES.map((st) => (
+                    <option key={st} value={st}>
+                      Chuyển sang: {st}
+                    </option>
+                  ))}
+                </select>
+                <button
+                  type="button"
+                  disabled={bulkUpdating}
+                  onClick={handleBulkUpdateStatus}
+                  className="h-9 px-3.5 text-xs font-semibold bg-[#9E1B1E] hover:bg-[#7A1215] text-white rounded-sm cursor-pointer disabled:opacity-50 transition-colors"
+                >
+                  {bulkUpdating ? 'Đang cập nhật...' : `Cập nhật trạng thái (${selectedOrderIds.length})`}
+                </button>
+                <button
+                  type="button"
+                  disabled={bulkUpdating}
+                  onClick={handleBulkConfirmPaid}
+                  className="h-9 px-3.5 text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white rounded-sm cursor-pointer disabled:opacity-50 transition-colors"
+                >
+                  Xác nhận thanh toán
+                </button>
+              </div>
+            </div>
+          )}
 
           {/* Full-width DataTable */}
           <div className="w-full bg-white border border-[#E5E2DC] rounded-sm overflow-hidden">
             <DataTable
               columns={orderColumns}
-              data={orders}
+              data={filteredOrders}
               rowKey={(o) => o.id}
               sortBy={sortBy}
               sortDir={sortDir}
@@ -573,20 +870,48 @@ export function AdminOrders() {
               </div>
 
               {/* Status updater */}
-              <div className="pt-3 border-t border-[#E5E2DC] flex items-center justify-between">
+              <div className="pt-3 border-t border-[#E5E2DC] flex flex-wrap items-center justify-between gap-2">
                 <span className="font-semibold text-[#1A1A18]">Trạng thái đơn hàng:</span>
-                <select
-                  value={viewingOrder.status}
-                  onChange={(e) => handleUpdateOrderStatus(viewingOrder, e.target.value as OrderStatus)}
-                  className="px-3 py-1.5 text-xs font-semibold border border-[#E5E2DC] rounded-sm bg-white focus:outline-none focus:border-[#9E1B1E]"
-                >
-                  {ORDER_STATUSES.map((st) => (
-                    <option key={st} value={st}>
-                      {st}
-                    </option>
-                  ))}
-                </select>
+                <div className="flex items-center gap-2">
+                  {viewingOrder.paymentStatus !== 'PAID' && viewingOrder.status !== 'Đã hủy' && (
+                    <button
+                      type="button"
+                      onClick={() => handleConfirmOrderPaid(viewingOrder)}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white rounded-sm transition-colors cursor-pointer"
+                    >
+                      <CheckCircle2 className="w-3.5 h-3.5" />
+                      Xác nhận thanh toán
+                    </button>
+                  )}
+                  <select
+                    value={viewingOrder.status}
+                    disabled={viewingOrder.status === 'Hoàn tất' || viewingOrder.status === 'Đã hủy'}
+                    onChange={(e) => handleUpdateOrderStatus(viewingOrder, e.target.value as OrderStatus)}
+                    className="px-3 py-1.5 text-xs font-semibold border border-[#E5E2DC] rounded-sm bg-white focus:outline-none focus:border-[#9E1B1E] disabled:opacity-75 disabled:cursor-not-allowed"
+                  >
+                    {ORDER_STATUSES.map((st) => {
+                      const allowed = canTransitionOrderStatus(viewingOrder, st);
+                      return (
+                        <option key={st} value={st} disabled={!allowed}>
+                          {st}{st === 'Hoàn tất' && viewingOrder.paymentStatus !== 'PAID' ? ' (Cần thanh toán)' : ''}
+                        </option>
+                      );
+                    })}
+                  </select>
+                </div>
               </div>
+              {orderActionError && (
+                <div className="p-2.5 text-xs text-red-700 bg-red-50 border border-red-200 rounded-sm flex items-center justify-between gap-2">
+                  <span>{orderActionError}</span>
+                  <button
+                    type="button"
+                    onClick={() => setOrderActionError(null)}
+                    className="text-red-500 hover:text-red-700 font-semibold"
+                  >
+                    Đóng
+                  </button>
+                </div>
+              )}
             </div>
 
             <div className="px-6 py-4 bg-[#F9F8F6] border-t border-[#E5E2DC] flex justify-end">
@@ -596,36 +921,6 @@ export function AdminOrders() {
                 className="px-4 py-2 text-xs font-semibold bg-[#1A1A18] text-white rounded-sm hover:bg-neutral-800"
               >
                 Đóng
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Delete Order Confirmation Modal */}
-      {deletingOrder && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white border border-[#E5E2DC] rounded-lg w-full max-w-md p-6 space-y-4 shadow-xl">
-            <h3 className="font-bold text-base text-[#1A1A18]">Xác nhận xóa đơn hàng</h3>
-            <p className="text-xs text-[#666560]">
-              Bạn có chắc chắn muốn xóa đơn hàng{' '}
-              <strong className="text-[#1A1A18]">#{deletingOrder.orderCode}</strong> của khách hàng{' '}
-              <strong className="text-[#1A1A18]">{deletingOrder.customerName}</strong>? Thao tác này không thể hoàn tác.
-            </p>
-            <div className="flex justify-end gap-3 pt-2">
-              <button
-                type="button"
-                onClick={() => setDeletingOrder(null)}
-                className="px-4 py-2 text-xs font-semibold border border-[#E5E2DC] text-[#1A1A18] rounded-sm hover:bg-[#F2EFE9]"
-              >
-                Hủy
-              </button>
-              <button
-                type="button"
-                onClick={handleDeleteOrder}
-                className="px-4 py-2 text-xs font-semibold bg-red-600 hover:bg-red-700 text-white rounded-sm"
-              >
-                Xác nhận xóa
               </button>
             </div>
           </div>

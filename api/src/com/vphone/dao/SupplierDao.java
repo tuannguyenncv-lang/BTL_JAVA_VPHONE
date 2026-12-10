@@ -116,37 +116,51 @@ public class SupplierDao {
 
     public void saveSupplier(Map<String, Object> s) throws SQLException {
         Connection c = DatabaseConfig.getConnection();
-        String sql = """
-            INSERT INTO suppliers (
-                id, code, name, contact_person, phone, email, address,
-                tax_code, bank_account, note, status, created_at
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-            ON CONFLICT(id) DO UPDATE SET
-                code = excluded.code,
-                name = excluded.name,
-                contact_person = excluded.contact_person,
-                phone = excluded.phone,
-                email = excluded.email,
-                address = excluded.address,
-                tax_code = excluded.tax_code,
-                bank_account = excluded.bank_account,
-                note = excluded.note,
-                status = excluded.status
-        """;
-        try (PreparedStatement ps = c.prepareStatement(sql)) {
-            ps.setString(1, (String) s.get("id"));
-            ps.setString(2, (String) s.get("code"));
-            ps.setString(3, (String) s.get("name"));
-            ps.setString(4, (String) s.getOrDefault("contactPerson", ""));
-            ps.setString(5, (String) s.getOrDefault("phone", ""));
-            ps.setString(6, (String) s.getOrDefault("email", ""));
-            ps.setString(7, (String) s.getOrDefault("address", ""));
-            ps.setString(8, (String) s.getOrDefault("taxCode", ""));
-            ps.setString(9, (String) s.getOrDefault("bankAccount", ""));
-            ps.setString(10, (String) s.getOrDefault("note", ""));
-            ps.setString(11, (String) s.getOrDefault("status", "Đang hợp tác"));
-            ps.setString(12, s.get("createdAt") != null ? (String) s.get("createdAt") : Instant.now().toString());
-            ps.executeUpdate();
+        String id = (String) s.get("id");
+        String code = (String) s.get("code");
+        String name = (String) s.get("name");
+        String contact = (String) s.getOrDefault("contactPerson", "");
+        String phone = (String) s.getOrDefault("phone", "");
+        String email = (String) s.getOrDefault("email", "");
+        String address = (String) s.getOrDefault("address", "");
+        String tax = (String) s.getOrDefault("taxCode", "");
+        String bank = (String) s.getOrDefault("bankAccount", "");
+        String note = (String) s.getOrDefault("note", "");
+        String status = (String) s.getOrDefault("status", "Đang hợp tác");
+        String createdAt = s.get("createdAt") != null ? (String) s.get("createdAt") : Instant.now().toString();
+
+        try (PreparedStatement up = c.prepareStatement(
+            "UPDATE suppliers SET code = ?, name = ?, contact_person = ?, phone = ?, email = ?, address = ?, tax_code = ?, bank_account = ?, note = ?, status = ? WHERE id = ?"
+        )) {
+            up.setString(1, code);
+            up.setString(2, name);
+            up.setString(3, contact);
+            up.setString(4, phone);
+            up.setString(5, email);
+            up.setString(6, address);
+            up.setString(7, tax);
+            up.setString(8, bank);
+            up.setString(9, note);
+            up.setString(10, status);
+            up.setString(11, id);
+            if (up.executeUpdate() > 0) return;
+        }
+        try (PreparedStatement ins = c.prepareStatement(
+            "INSERT INTO suppliers (id, code, name, contact_person, phone, email, address, tax_code, bank_account, note, status, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
+        )) {
+            ins.setString(1, id);
+            ins.setString(2, code);
+            ins.setString(3, name);
+            ins.setString(4, contact);
+            ins.setString(5, phone);
+            ins.setString(6, email);
+            ins.setString(7, address);
+            ins.setString(8, tax);
+            ins.setString(9, bank);
+            ins.setString(10, note);
+            ins.setString(11, status);
+            ins.setString(12, createdAt);
+            ins.executeUpdate();
         }
     }
 

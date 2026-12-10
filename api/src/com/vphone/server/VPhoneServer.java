@@ -95,7 +95,7 @@ public class VPhoneServer {
 
                 // Health check
                 if ("/api/health".equals(path)) {
-                    HttpUtils.sendJson(ex, 200, Map.of("ok", true, "server", "java", "database", "sqlite"));
+                    HttpUtils.sendJson(ex, 200, Map.of("ok", true, "server", "java", "database", DatabaseConfig.isOracle() ? "oracle" : "sqlite"));
                     return;
                 }
 

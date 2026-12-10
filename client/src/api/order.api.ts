@@ -33,6 +33,16 @@ export async function apiDeleteOrder(id: string): Promise<{ success: boolean; er
   return request(`/api/orders/${id}`, { method: 'DELETE' });
 }
 
+export async function apiCancelOrder(
+  id: string,
+  reason: string,
+): Promise<{ success: boolean; data?: Order; error?: string }> {
+  return request<Order>(`/api/orders/${id}/cancel`, {
+    method: 'POST',
+    body: JSON.stringify({ reason }),
+  });
+}
+
 export async function apiGetOrderStatus(
   orderCode: string
 ): Promise<{ success: boolean; data?: Order; error?: string }> {

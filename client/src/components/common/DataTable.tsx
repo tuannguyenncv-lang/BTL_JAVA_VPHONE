@@ -10,7 +10,8 @@ export interface DataTableColumn<T> {
   align?: 'left' | 'right' | 'center';
   headerClassName?: string;
   cellClassName?: string;
-  render: (row: T) => React.ReactNode;
+  headerRender?: () => React.ReactNode;
+  render: (row: T, index: number) => React.ReactNode;
 }
 
 interface DataTableProps<T> {
@@ -113,7 +114,9 @@ export function DataTable<T>({
                     key={col.key}
                     className={`px-4 py-3.5 font-semibold whitespace-nowrap ${alignClass(col.align)} ${col.headerClassName ?? ''}`}
                   >
-                    {isSortable ? (
+                    {col.headerRender ? (
+                      col.headerRender()
+                    ) : isSortable ? (
                       <button
                         type="button"
                         onClick={() => onSort!(col.key)}
@@ -149,22 +152,26 @@ export function DataTable<T>({
                 </td>
               </tr>
             ) : (
-              visibleData.map((row) => (
-                <tr
-                  key={rowKey(row)}
-                  onClick={onRowClick ? () => onRowClick(row) : undefined}
-                  className={`hover:bg-[#F9F8F6]/70 transition-colors ${onRowClick ? 'cursor-pointer' : ''}`}
-                >
-                  {columns.map((col) => (
-                    <td
-                      key={col.key}
-                      className={`px-4 py-3.5 ${alignClass(col.align)} ${col.cellClassName ?? ''}`}
-                    >
-                      {col.render(row)}
-                    </td>
-                  ))}
-                </tr>
-              ))
+              visibleData.map((row, rowIdx) => {
+                const safePage = Math.min(Math.max(1, page), totalPages);
+                const globalIndex = paginated ? (safePage - 1) * pageSize + rowIdx : rowIdx;
+                return (
+                  <tr
+                    key={rowKey(row)}
+                    onClick={onRowClick ? () => onRowClick(row) : undefined}
+                    className={`hover:bg-[#F9F8F6]/70 transition-colors ${onRowClick ? 'cursor-pointer' : ''}`}
+                  >
+                    {columns.map((col) => (
+                      <td
+                        key={col.key}
+                        className={`px-4 py-3.5 ${alignClass(col.align)} ${col.cellClassName ?? ''}`}
+                      >
+                        {col.render(row, globalIndex)}
+                      </td>
+                    ))}
+                  </tr>
+                );
+              })
             )}
           </tbody>
         </table>

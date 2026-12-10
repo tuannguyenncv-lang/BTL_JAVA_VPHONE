@@ -95,15 +95,28 @@ export function ProductDetailModal() {
               </button>
             </div>
 
-            <div className="flex items-baseline gap-3">
-              <span className="text-2xl font-bold text-[#9E1B1E] tabular-nums">
-                {formatVND(price)}
-              </span>
-              {originalPrice && originalPrice > price && (
-                <span className="text-sm text-[#666560] line-through tabular-nums">
-                  {formatVND(originalPrice)}
+            <div className="flex items-baseline justify-between gap-3">
+              <div className="flex items-baseline gap-3">
+                <span className="text-2xl font-bold text-[#9E1B1E] tabular-nums">
+                  {formatVND(price)}
                 </span>
-              )}
+                {originalPrice && originalPrice > price && (
+                  <span className="text-sm text-[#666560] line-through tabular-nums">
+                    {formatVND(originalPrice)}
+                  </span>
+                )}
+              </div>
+              <span
+                className={`text-xs font-semibold px-2 py-0.5 rounded-sm border ${
+                  (selectedProduct.stockQuantity ?? (selectedProduct.inStock ? 10 : 0)) > 0 && selectedProduct.inStock
+                    ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                    : 'bg-red-50 text-red-700 border-red-200'
+                }`}
+              >
+                {(selectedProduct.stockQuantity ?? (selectedProduct.inStock ? 10 : 0)) > 0 && selectedProduct.inStock
+                  ? `Còn ${selectedProduct.stockQuantity ?? 10} sản phẩm`
+                  : 'Tạm hết hàng'}
+              </span>
             </div>
 
             <p className="text-sm leading-relaxed text-[#666560]">
@@ -187,9 +200,9 @@ export function ProductDetailModal() {
             </p>
             <button
               type="button"
-              disabled={!selectedProduct.inStock}
+              disabled={!selectedProduct.inStock || (selectedProduct.stockQuantity ?? 10) <= 0}
               onClick={() => {
-                addToCart(
+                const res = addToCart(
                   {
                     key: makeCartItemKey(
                       selectedProduct.id,
@@ -207,7 +220,12 @@ export function ProductDetailModal() {
                   },
                   true,
                 );
-                setSelectedProduct(null);
+                if (res.ok) {
+                  setSelectedProduct(null);
+                } else {
+                  setSelectedProduct(null);
+                  // CartDrawer / StoreContext cartNotice will display if opened, or open CartDrawer so user sees the stock warning
+                }
               }}
               className="inline-flex items-center justify-center gap-2 px-6 py-3 text-xs font-semibold uppercase tracking-[0.12em] bg-[#9E1B1E] hover:bg-[#7A1215] text-white rounded-sm cursor-pointer transition-colors whitespace-nowrap"
             >

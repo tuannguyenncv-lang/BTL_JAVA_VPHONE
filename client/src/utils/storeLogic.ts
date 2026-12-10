@@ -12,6 +12,15 @@ export function formatVND(amount: number): string {
   return `${safeAmount.toLocaleString('vi-VN')}đ`;
 }
 
+export function getProductStock(product?: Pick<Product, 'inStock' | 'stockQuantity'> | null): number {
+  if (!product) return 0;
+  if (!product.inStock) return 0;
+  if (typeof product.stockQuantity === 'number') {
+    return Math.max(0, Math.floor(product.stockQuantity));
+  }
+  return product.inStock ? 10 : 0;
+}
+
 const STORAGE_RANK: Record<string, number> = {
   '64GB': 0,
   '128GB': 1,
@@ -164,6 +173,7 @@ export function calculateCartTotals(cart: CartItem[]): CartTotals {
 }
 
 export interface CheckoutInput {
+  customerId?: string;
   customerName: string;
   customerPhone: string;
   customerAddress: string;
@@ -208,6 +218,7 @@ export function createOrderFromCart(
   return {
     id,
     orderCode: `VP-${nextNumber}`,
+    ...(input.customerId ? { customerId: input.customerId } : {}),
     customerName: input.customerName.trim(),
     customerPhone: input.customerPhone.trim(),
     customerAddress: input.customerAddress.trim(),

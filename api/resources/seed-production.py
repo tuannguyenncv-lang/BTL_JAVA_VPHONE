@@ -1221,7 +1221,7 @@ def main():
         "sectionIndex": "01",
         "title": "Trải Nghiệm Thực Tế — Cận Cảnh Thế Hệ Flagship Titanium 2026",
         "subtitle": "Khám phá không gian trưng bày chuẩn Boutique, quy trình đập hộp kiểm định nguyên seal và so sánh camera thực tế từ đội ngũ chuyên gia VPhone Studio.",
-        "videoUrl": "https://www.youtube.com/watch?v=xqyUdNxWazA",
+        "videoUrl": "https://www.youtube.com/watch?v=MRtg6A1f2Ko",
         "thumbnailImage": "/assets/images/editorial_flagship_journal_1794800171293.jpg",
         "duration": "04:18",
         "isVisible": True,

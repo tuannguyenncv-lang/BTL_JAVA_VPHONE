@@ -10,12 +10,16 @@ public class SessionDao {
 
     public void saveSession(String token, String username, long expiresAt) throws SQLException {
         Connection c = DatabaseConfig.getConnection();
-        String sql = "INSERT INTO user_sessions (token, username, expires_at) VALUES (?, ?, ?) ON CONFLICT(token) DO UPDATE SET expires_at = excluded.expires_at";
-        try (PreparedStatement ps = c.prepareStatement(sql)) {
-            ps.setString(1, token);
-            ps.setString(2, username);
-            ps.setLong(3, expiresAt);
-            ps.executeUpdate();
+        try (PreparedStatement up = c.prepareStatement("UPDATE user_sessions SET expires_at = ? WHERE token = ?")) {
+            up.setLong(1, expiresAt);
+            up.setString(2, token);
+            if (up.executeUpdate() > 0) return;
+        }
+        try (PreparedStatement ins = c.prepareStatement("INSERT INTO user_sessions (token, username, expires_at) VALUES (?, ?, ?)")) {
+            ins.setString(1, token);
+            ins.setString(2, username);
+            ins.setLong(3, expiresAt);
+            ins.executeUpdate();
         }
     }
 

@@ -122,7 +122,7 @@ public class ProductDao {
         if (slugOrId == null || slugOrId.isBlank()) return null;
         String target = slugOrId.trim().toLowerCase();
         Connection c = DatabaseConfig.getConnection();
-        String sql = "SELECT * FROM products WHERE LOWER(slug) = ? OR id = ? LIMIT 1";
+        String sql = "SELECT * FROM products WHERE LOWER(slug) = ? OR id = ?" + DatabaseConfig.limitClause(1);
         try (PreparedStatement ps = c.prepareStatement(sql)) {
             ps.setString(1, target);
             ps.setString(2, slugOrId.trim());
@@ -143,76 +143,81 @@ public class ProductDao {
 
     public void saveProduct(Map<String, Object> p) throws SQLException {
         Connection c = DatabaseConfig.getConnection();
-        String sql = """
-            INSERT INTO products (
-                id, slug, name, brand, category, price, original_price, status_note,
-                image, gallery_json, storages_json, colors_json, description, html_description, specs_json,
-                in_stock, is_visible, created_at, stock_quantity, cost_price, supplier_id
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-            ON CONFLICT(id) DO UPDATE SET
-                slug = excluded.slug,
-                name = excluded.name,
-                brand = excluded.brand,
-                category = excluded.category,
-                price = excluded.price,
-                original_price = excluded.original_price,
-                status_note = excluded.status_note,
-                image = excluded.image,
-                gallery_json = excluded.gallery_json,
-                storages_json = excluded.storages_json,
-                colors_json = excluded.colors_json,
-                description = excluded.description,
-                html_description = excluded.html_description,
-                specs_json = excluded.specs_json,
-                in_stock = excluded.in_stock,
-                is_visible = excluded.is_visible,
-                stock_quantity = COALESCE(excluded.stock_quantity, products.stock_quantity),
-                cost_price = COALESCE(excluded.cost_price, products.cost_price),
-                supplier_id = COALESCE(excluded.supplier_id, products.supplier_id)
-        """;
-        try (PreparedStatement ps = c.prepareStatement(sql)) {
-            ps.setString(1, (String) p.get("id"));
-            ps.setString(2, (String) p.get("slug"));
-            ps.setString(3, (String) p.get("name"));
-            ps.setString(4, (String) p.get("brand"));
-            ps.setString(5, (String) p.get("category"));
-            ps.setLong(6, ((Number) p.get("price")).longValue());
-            if (p.get("originalPrice") != null) {
-                ps.setLong(7, ((Number) p.get("originalPrice")).longValue());
-            } else {
-                ps.setNull(7, java.sql.Types.BIGINT);
-            }
-            ps.setString(8, (String) p.get("statusNote"));
-            ps.setString(9, (String) p.get("image"));
-            ps.setString(10, JsonUtils.toJson(p.get("gallery")));
-            ps.setString(11, JsonUtils.toJson(p.get("storages")));
-            ps.setString(12, JsonUtils.toJson(p.get("colors")));
-            ps.setString(13, (String) p.get("description"));
-            ps.setString(14, (String) p.getOrDefault("htmlDescription", ""));
-            ps.setString(15, JsonUtils.toJson(p.get("specs")));
+        String id = (String) p.get("id");
+        String slug = (String) p.get("slug");
+        String name = (String) p.get("name");
+        String brand = (String) p.get("brand");
+        String category = (String) p.get("category");
+        long price = ((Number) p.get("price")).longValue();
+        Long origPrice = p.get("originalPrice") != null ? ((Number) p.get("originalPrice")).longValue() : null;
+        String statusNote = (String) p.get("statusNote");
+        String image = (String) p.get("image");
+        String galleryJson = JsonUtils.toJson(p.get("gallery"));
+        String storagesJson = JsonUtils.toJson(p.get("storages"));
+        String colorsJson = JsonUtils.toJson(p.get("colors"));
+        String desc = (String) p.get("description");
+        String htmlDesc = (String) p.getOrDefault("htmlDescription", "");
+        String specsJson = JsonUtils.toJson(p.get("specs"));
+        Integer stockQty = p.get("stockQuantity") instanceof Number ? ((Number) p.get("stockQuantity")).intValue() : null;
+        boolean inStock = stockQty != null
+            ? stockQty > 0 && !Boolean.FALSE.equals(p.get("inStock"))
+            : Boolean.TRUE.equals(p.get("inStock"));
+        int inStockInt = inStock ? 1 : 0;
+        int isVisibleInt = Boolean.TRUE.equals(p.get("isVisible")) ? 1 : 0;
+        String createdAt = p.containsKey("createdAt") && p.get("createdAt") != null ? (String) p.get("createdAt") : Instant.now().toString();
+        Long costPrice = p.get("costPrice") instanceof Number ? ((Number) p.get("costPrice")).longValue() : null;
+        String supplierId = (String) p.get("supplierId");
 
-            Integer stockQty = p.get("stockQuantity") instanceof Number
-                ? ((Number) p.get("stockQuantity")).intValue()
-                : null;
-            boolean inStock = stockQty != null
-                ? stockQty > 0 && !Boolean.FALSE.equals(p.get("inStock"))
-                : Boolean.TRUE.equals(p.get("inStock"));
-
-            ps.setInt(16, inStock ? 1 : 0);
-            ps.setInt(17, Boolean.TRUE.equals(p.get("isVisible")) ? 1 : 0);
-            ps.setString(18, p.containsKey("createdAt") && p.get("createdAt") != null ? (String) p.get("createdAt") : Instant.now().toString());
-            if (stockQty != null) {
-                ps.setInt(19, Math.max(0, stockQty));
-            } else {
-                ps.setNull(19, java.sql.Types.INTEGER);
-            }
-            if (p.get("costPrice") instanceof Number) {
-                ps.setLong(20, ((Number) p.get("costPrice")).longValue());
-            } else {
-                ps.setNull(20, java.sql.Types.BIGINT);
-            }
-            ps.setString(21, (String) p.get("supplierId"));
-            ps.executeUpdate();
+        try (PreparedStatement up = c.prepareStatement(
+            "UPDATE products SET slug = ?, name = ?, brand = ?, category = ?, price = ?, original_price = ?, status_note = ?, image = ?, gallery_json = ?, storages_json = ?, colors_json = ?, description = ?, html_description = ?, specs_json = ?, in_stock = ?, is_visible = ?, stock_quantity = COALESCE(?, stock_quantity), cost_price = COALESCE(?, cost_price), supplier_id = COALESCE(?, supplier_id) WHERE id = ?"
+        )) {
+            up.setString(1, slug);
+            up.setString(2, name);
+            up.setString(3, brand);
+            up.setString(4, category);
+            up.setLong(5, price);
+            if (origPrice != null) up.setLong(6, origPrice); else up.setNull(6, java.sql.Types.BIGINT);
+            up.setString(7, statusNote);
+            up.setString(8, image);
+            up.setString(9, galleryJson);
+            up.setString(10, storagesJson);
+            up.setString(11, colorsJson);
+            up.setString(12, desc);
+            up.setString(13, htmlDesc);
+            up.setString(14, specsJson);
+            up.setInt(15, inStockInt);
+            up.setInt(16, isVisibleInt);
+            if (stockQty != null) up.setInt(17, Math.max(0, stockQty)); else up.setNull(17, java.sql.Types.INTEGER);
+            if (costPrice != null) up.setLong(18, costPrice); else up.setNull(18, java.sql.Types.BIGINT);
+            up.setString(19, supplierId);
+            up.setString(20, id);
+            if (up.executeUpdate() > 0) return;
+        }
+        try (PreparedStatement ins = c.prepareStatement(
+            "INSERT INTO products (id, slug, name, brand, category, price, original_price, status_note, image, gallery_json, storages_json, colors_json, description, html_description, specs_json, in_stock, is_visible, created_at, stock_quantity, cost_price, supplier_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
+        )) {
+            ins.setString(1, id);
+            ins.setString(2, slug);
+            ins.setString(3, name);
+            ins.setString(4, brand);
+            ins.setString(5, category);
+            ins.setLong(6, price);
+            if (origPrice != null) ins.setLong(7, origPrice); else ins.setNull(7, java.sql.Types.BIGINT);
+            ins.setString(8, statusNote);
+            ins.setString(9, image);
+            ins.setString(10, galleryJson);
+            ins.setString(11, storagesJson);
+            ins.setString(12, colorsJson);
+            ins.setString(13, desc);
+            ins.setString(14, htmlDesc);
+            ins.setString(15, specsJson);
+            ins.setInt(16, inStockInt);
+            ins.setInt(17, isVisibleInt);
+            ins.setString(18, createdAt);
+            if (stockQty != null) ins.setInt(19, Math.max(0, stockQty)); else ins.setNull(19, java.sql.Types.INTEGER);
+            if (costPrice != null) ins.setLong(20, costPrice); else ins.setNull(20, java.sql.Types.BIGINT);
+            ins.setString(21, supplierId);
+            ins.executeUpdate();
         }
     }
 

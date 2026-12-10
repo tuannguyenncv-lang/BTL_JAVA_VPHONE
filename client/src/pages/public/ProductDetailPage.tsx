@@ -4,6 +4,8 @@ import {
   ArrowLeft,
   Check,
   CheckCircle2,
+  Minus,
+  Plus,
   Share2,
   ShieldCheck,
   ShoppingBag,
@@ -15,6 +17,7 @@ import type { Product } from '../../types/cms';
 import {
   computeVariantPrice,
   formatVND,
+  getProductStock,
   makeCartItemKey,
 } from '../../utils/storeLogic';
 import { StorefrontHeader } from '../../components/storefront/StorefrontHeader';
@@ -47,7 +50,7 @@ const CATEGORY_LABELS: Record<string, string> = {
 
 export function ProductDetailPage() {
   const { slug } = useParams<{ slug: string }>();
-  const { cmsState, addToCart, setIsBookingOpen, isAnyModalOpen } = useStore();
+  const { cmsState, cart, addToCart, setIsBookingOpen, isAnyModalOpen } = useStore();
 
   const cachedProduct = cmsState.products.find(
     (p) => p.slug === slug || p.id === slug,
@@ -60,6 +63,8 @@ export function ProductDetailPage() {
   const [colorIdx, setColorIdx] = useState(0);
   const [activeImageIdx, setActiveImageIdx] = useState(0);
   const [copiedLink, setCopiedLink] = useState(false);
+  const [quantity, setQuantity] = useState(1);
+  const [stockNotice, setStockNotice] = useState<string | null>(null);
 
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'auto' });
@@ -154,14 +159,43 @@ export function ProductDetailPage() {
       .slice(0, 4);
   }, [cmsState.products, product]);
 
+  const stockQty = getProductStock(product);
+  const inCartForProduct = product
+    ? cart.filter((c) => c.productId === product.id).reduce((s, c) => s + c.quantity, 0)
+    : 0;
+
   const handleSelectColor = (idx: number) => {
     setColorIdx(idx);
     setActiveImageIdx(0);
   };
 
+  const handleIncreaseQty = () => {
+    if (!product) return;
+    if (stockQty <= 0) {
+      setStockNotice('Sản phẩm hiện đã hết hàng.');
+      return;
+    }
+    if (inCartForProduct + quantity + 1 > stockQty) {
+      setStockNotice(
+        `Số lượng không được vượt quá số lượng tồn kho (còn ${stockQty} sản phẩm${
+          inCartForProduct > 0 ? `, trong giỏ đã có ${inCartForProduct}` : ''
+        }).`,
+      );
+      return;
+    }
+    setStockNotice(null);
+    setQuantity((q) => q + 1);
+  };
+
+  const handleDecreaseQty = () => {
+    setStockNotice(null);
+    setQuantity((q) => Math.max(1, q - 1));
+  };
+
   const handleAddToCart = () => {
     if (!product) return;
-    addToCart(
+    setStockNotice(null);
+    const res = addToCart(
       {
         key: makeCartItemKey(product.id, activeStorage, activeColor.name),
         productId: product.id,
@@ -174,7 +208,11 @@ export function ProductDetailPage() {
         unitPrice: price,
       },
       true,
+      quantity,
     );
+    if (!res.ok) {
+      setStockNotice(res.error || 'Số lượng không được vượt quá số lượng tồn kho.');
+    }
   };
 
   const handleShare = () => {
@@ -320,16 +358,27 @@ export function ProductDetailPage() {
                   )}
                 </div>
 
-                {/* Price */}
-                <div className="flex items-baseline gap-3">
-                  <span className="text-3xl font-bold text-[#9E1B1E] tabular-nums">
-                    {formatVND(price)}
-                  </span>
-                  {originalPrice && originalPrice > price && (
-                    <span className="text-base text-[#666560] line-through tabular-nums">
-                      {formatVND(originalPrice)}
+                {/* Price & Stock */}
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div className="flex items-baseline gap-3">
+                    <span className="text-3xl font-bold text-[#9E1B1E] tabular-nums">
+                      {formatVND(price)}
                     </span>
-                  )}
+                    {originalPrice && originalPrice > price && (
+                      <span className="text-base text-[#666560] line-through tabular-nums">
+                        {formatVND(originalPrice)}
+                      </span>
+                    )}
+                  </div>
+                  <span
+                    className={`px-3 py-1 text-xs font-semibold rounded-sm border ${
+                      stockQty > 0
+                        ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                        : 'bg-red-50 text-red-700 border-red-200'
+                    }`}
+                  >
+                    {stockQty > 0 ? `Còn ${stockQty} sản phẩm` : 'Tạm hết hàng'}
+                  </span>
                 </div>
 
                 {/* Storage Selector */}
@@ -392,24 +441,62 @@ export function ProductDetailPage() {
                   </div>
                 )}
 
-                {/* Action Buttons */}
-                <div className="flex flex-col sm:flex-row gap-3 pt-2">
-                  <button
-                    type="button"
-                    disabled={!product.inStock}
-                    onClick={handleAddToCart}
-                    className="flex-1 py-4 px-6 bg-[#9E1B1E] hover:bg-[#7A1215] text-white text-xs font-semibold uppercase tracking-[0.14em] rounded-sm inline-flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer transition-colors"
-                  >
-                    <ShoppingBag className="w-4 h-4" />
-                    <span>{product.inStock ? 'Thêm vào giỏ hàng' : 'Tạm hết hàng'}</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setIsBookingOpen(true)}
-                    className="py-4 px-5 border border-[#1A1A18] text-[#1A1A18] hover:bg-[#1A1A18] hover:text-white text-xs font-semibold uppercase tracking-[0.12em] rounded-sm cursor-pointer transition-colors"
-                  >
-                    Đặt lịch xem máy
-                  </button>
+                {/* Quantity & Action Buttons */}
+                <div className="space-y-3 pt-2">
+                  <div className="flex flex-wrap items-center gap-4">
+                    <span className="text-xs font-semibold uppercase tracking-wider text-[#1A1A18]">
+                      Số lượng:
+                    </span>
+                    <div className="inline-flex items-center border border-[#E5E2DC] bg-white rounded-sm">
+                      <button
+                        type="button"
+                        onClick={handleDecreaseQty}
+                        aria-label="Giảm số lượng"
+                        className="p-2.5 text-[#1A1A18] hover:bg-[#F2EFE9] cursor-pointer"
+                      >
+                        <Minus className="w-3.5 h-3.5" />
+                      </button>
+                      <span className="px-4 text-sm font-bold tabular-nums min-w-[40px] text-center">
+                        {quantity}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={handleIncreaseQty}
+                        aria-label="Tăng số lượng"
+                        className="p-2.5 text-[#1A1A18] hover:bg-[#F2EFE9] cursor-pointer"
+                      >
+                        <Plus className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                    <span className="text-xs text-[#666560]">
+                      (Tồn kho: <strong className="text-[#1A1A18]">{stockQty}</strong>)
+                    </span>
+                  </div>
+
+                  {stockNotice && (
+                    <div className="p-2.5 text-xs text-red-700 bg-red-50 border border-red-200 rounded-sm">
+                      {stockNotice}
+                    </div>
+                  )}
+
+                  <div className="flex flex-col sm:flex-row gap-3">
+                    <button
+                      type="button"
+                      disabled={stockQty <= 0}
+                      onClick={handleAddToCart}
+                      className="flex-1 py-4 px-6 bg-[#9E1B1E] hover:bg-[#7A1215] text-white text-xs font-semibold uppercase tracking-[0.14em] rounded-sm inline-flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer transition-colors"
+                    >
+                      <ShoppingBag className="w-4 h-4" />
+                      <span>{stockQty > 0 ? 'Thêm vào giỏ hàng' : 'Tạm hết hàng'}</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setIsBookingOpen(true)}
+                      className="py-4 px-5 border border-[#1A1A18] text-[#1A1A18] hover:bg-[#1A1A18] hover:text-white text-xs font-semibold uppercase tracking-[0.12em] rounded-sm cursor-pointer transition-colors"
+                    >
+                      Đặt lịch xem máy
+                    </button>
+                  </div>
                 </div>
 
                 {/* Guarantees */}

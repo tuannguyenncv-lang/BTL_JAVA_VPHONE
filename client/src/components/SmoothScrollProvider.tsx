@@ -1,6 +1,7 @@
 import React, { createContext, useCallback, useContext, useEffect, useRef } from 'react';
 import Lenis from 'lenis';
 import 'lenis/dist/lenis.css';
+import { useCustomerAuth } from '../context/CustomerAuthContext';
 
 interface SmoothScrollContextValue {
   scrollToTarget: (target: string | number) => void;
@@ -22,6 +23,8 @@ export function SmoothScrollProvider({
   paused = false,
 }: SmoothScrollProviderProps) {
   const lenisRef = useRef<Lenis | null>(null);
+  const { isAuthModalOpen, isAccountModalOpen } = useCustomerAuth();
+  const effectivePaused = paused || isAuthModalOpen || isAccountModalOpen;
 
   useEffect(() => {
     if (disabled) {
@@ -54,12 +57,12 @@ export function SmoothScrollProvider({
   useEffect(() => {
     const lenis = lenisRef.current;
     if (!lenis) return;
-    if (paused) {
+    if (effectivePaused) {
       lenis.stop();
     } else {
       lenis.start();
     }
-  }, [paused]);
+  }, [effectivePaused]);
 
   const scrollToTarget = useCallback((target: string | number) => {
     const lenis = lenisRef.current;

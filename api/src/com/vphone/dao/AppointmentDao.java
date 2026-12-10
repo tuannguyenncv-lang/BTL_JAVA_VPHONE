@@ -39,33 +39,45 @@ public class AppointmentDao {
 
     public void saveAppointment(Map<String, Object> ap) throws SQLException {
         Connection c = DatabaseConfig.getConnection();
-        String sql = """
-            INSERT INTO appointments (
-                id, customer_name, customer_phone, showroom, product_interest,
-                appt_date, time_slot, note, status, created_at
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-            ON CONFLICT(id) DO UPDATE SET
-                status = excluded.status,
-                customer_name = excluded.customer_name,
-                customer_phone = excluded.customer_phone,
-                showroom = excluded.showroom,
-                product_interest = excluded.product_interest,
-                appt_date = excluded.appt_date,
-                time_slot = excluded.time_slot,
-                note = excluded.note
-        """;
-        try (PreparedStatement ps = c.prepareStatement(sql)) {
-            ps.setString(1, (String) ap.get("id"));
-            ps.setString(2, (String) ap.get("customerName"));
-            ps.setString(3, (String) ap.get("customerPhone"));
-            ps.setString(4, (String) ap.get("showroom"));
-            ps.setString(5, (String) ap.get("productInterest"));
-            ps.setString(6, (String) ap.get("date"));
-            ps.setString(7, (String) ap.get("timeSlot"));
-            ps.setString(8, (String) ap.get("note"));
-            ps.setString(9, (String) ap.getOrDefault("status", "Chờ xác nhận"));
-            ps.setString(10, ap.containsKey("createdAt") && ap.get("createdAt") != null ? (String) ap.get("createdAt") : Instant.now().toString());
-            ps.executeUpdate();
+        String id = (String) ap.get("id");
+        String cname = (String) ap.get("customerName");
+        String cphone = (String) ap.get("customerPhone");
+        String showroom = (String) ap.get("showroom");
+        String interest = (String) ap.get("productInterest");
+        String dt = (String) ap.get("date");
+        String slot = (String) ap.get("timeSlot");
+        String note = (String) ap.get("note");
+        String status = (String) ap.getOrDefault("status", "Chờ xác nhận");
+        String createdAt = ap.containsKey("createdAt") && ap.get("createdAt") != null ? (String) ap.get("createdAt") : Instant.now().toString();
+
+        try (PreparedStatement up = c.prepareStatement(
+            "UPDATE appointments SET status = ?, customer_name = ?, customer_phone = ?, showroom = ?, product_interest = ?, appt_date = ?, time_slot = ?, note = ? WHERE id = ?"
+        )) {
+            up.setString(1, status);
+            up.setString(2, cname);
+            up.setString(3, cphone);
+            up.setString(4, showroom);
+            up.setString(5, interest);
+            up.setString(6, dt);
+            up.setString(7, slot);
+            up.setString(8, note);
+            up.setString(9, id);
+            if (up.executeUpdate() > 0) return;
+        }
+        try (PreparedStatement ins = c.prepareStatement(
+            "INSERT INTO appointments (id, customer_name, customer_phone, showroom, product_interest, appt_date, time_slot, note, status, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
+        )) {
+            ins.setString(1, id);
+            ins.setString(2, cname);
+            ins.setString(3, cphone);
+            ins.setString(4, showroom);
+            ins.setString(5, interest);
+            ins.setString(6, dt);
+            ins.setString(7, slot);
+            ins.setString(8, note);
+            ins.setString(9, status);
+            ins.setString(10, createdAt);
+            ins.executeUpdate();
         }
     }
 

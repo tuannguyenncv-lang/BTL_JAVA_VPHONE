@@ -34,24 +34,34 @@ public class BrandDao {
 
     public void saveBrand(Map<String, Object> b) throws SQLException {
         Connection c = DatabaseConfig.getConnection();
-        String sql = """
-            INSERT INTO brands (id, name, subtitle, category_key, image, is_visible)
-            VALUES (?, ?, ?, ?, ?, ?)
-            ON CONFLICT(id) DO UPDATE SET
-                name = excluded.name,
-                subtitle = excluded.subtitle,
-                category_key = excluded.category_key,
-                image = excluded.image,
-                is_visible = excluded.is_visible
-        """;
-        try (PreparedStatement ps = c.prepareStatement(sql)) {
-            ps.setString(1, (String) b.get("id"));
-            ps.setString(2, (String) b.get("name"));
-            ps.setString(3, (String) b.get("subtitle"));
-            ps.setString(4, (String) b.get("categoryKey"));
-            ps.setString(5, (String) b.get("image"));
-            ps.setInt(6, Boolean.TRUE.equals(b.get("isVisible")) ? 1 : 0);
-            ps.executeUpdate();
+        String id = (String) b.get("id");
+        String name = (String) b.get("name");
+        String subtitle = (String) b.get("subtitle");
+        String catKey = (String) b.get("categoryKey");
+        String img = (String) b.get("image");
+        int vis = Boolean.TRUE.equals(b.get("isVisible")) ? 1 : 0;
+
+        try (PreparedStatement up = c.prepareStatement(
+            "UPDATE brands SET name = ?, subtitle = ?, category_key = ?, image = ?, is_visible = ? WHERE id = ?"
+        )) {
+            up.setString(1, name);
+            up.setString(2, subtitle);
+            up.setString(3, catKey);
+            up.setString(4, img);
+            up.setInt(5, vis);
+            up.setString(6, id);
+            if (up.executeUpdate() > 0) return;
+        }
+        try (PreparedStatement ins = c.prepareStatement(
+            "INSERT INTO brands (id, name, subtitle, category_key, image, is_visible) VALUES (?, ?, ?, ?, ?, ?)"
+        )) {
+            ins.setString(1, id);
+            ins.setString(2, name);
+            ins.setString(3, subtitle);
+            ins.setString(4, catKey);
+            ins.setString(5, img);
+            ins.setInt(6, vis);
+            ins.executeUpdate();
         }
     }
 

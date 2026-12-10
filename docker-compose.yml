@@ -13,7 +13,9 @@ services:
       - "host.docker.internal:host-gateway"
     environment:
       - PORT=8896
-      - DB_URL=jdbc:sqlite:data/vphone.db
+      - DB_URL=jdbc:oracle:thin:@host.docker.internal:1521/FREEPDB1
+      - DB_USER=vphone
+      - DB_PASS=vphone123
       - UPLOAD_DIR=storage/uploads
       - CLIENT_DIST_DIR=client/dist
     volumes:
