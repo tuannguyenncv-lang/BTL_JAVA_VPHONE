@@ -277,7 +277,7 @@ public class PaymentController {
     private void logWebhook(String action, String targetId, String details) {
         try {
             Connection c = DatabaseConfig.getConnection();
-            String sql = "INSERT INTO audit_logs (id, actor, action, target_type, target_id, details, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)";
+            String sql = "INSERT INTO nhat_ky (ma, nguoi_thuc_hien, hanh_dong, loai_doi_tuong, ma_doi_tuong, chi_tiet, ngay_tao) VALUES (?, ?, ?, ?, ?, ?, ?)";
             try (PreparedStatement ps = c.prepareStatement(sql)) {
                 ps.setString(1, "wh-" + System.currentTimeMillis() + "-" + (int) (Math.random() * 1000));
                 ps.setString(2, "PAYMENT_GATEWAY");
@@ -295,16 +295,16 @@ public class PaymentController {
         List<Map<String, Object>> list = new ArrayList<>();
         try {
             Connection c = DatabaseConfig.getConnection();
-            String sql = "SELECT id, action, target_id, details, created_at FROM audit_logs WHERE target_type = 'PAYMENT_WEBHOOK' ORDER BY created_at DESC" + com.vphone.config.DatabaseConfig.limitClause(15);
+            String sql = "SELECT ma, hanh_dong, ma_doi_tuong, chi_tiet, ngay_tao FROM nhat_ky WHERE loai_doi_tuong = 'PAYMENT_WEBHOOK' ORDER BY ngay_tao DESC" + com.vphone.config.DatabaseConfig.limitClause(15);
             try (PreparedStatement ps = c.prepareStatement(sql);
                  ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) {
                     Map<String, Object> row = new HashMap<>();
-                    row.put("id", rs.getString("id"));
-                    row.put("action", rs.getString("action"));
-                    row.put("targetId", rs.getString("target_id"));
-                    row.put("details", rs.getString("details"));
-                    row.put("createdAt", rs.getString("created_at"));
+                    row.put("id", rs.getString("ma"));
+                    row.put("action", rs.getString("hanh_dong"));
+                    row.put("targetId", rs.getString("ma_doi_tuong"));
+                    row.put("details", rs.getString("chi_tiet"));
+                    row.put("createdAt", rs.getString("ngay_tao"));
                     list.add(row);
                 }
             }

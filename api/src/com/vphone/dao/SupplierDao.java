@@ -16,21 +16,21 @@ public class SupplierDao {
 
     private Map<String, Object> mapRow(ResultSet rs, Map<String, long[]> importAgg) throws SQLException {
         Map<String, Object> s = new HashMap<>();
-        String id = rs.getString("id");
+        String id = rs.getString("ma");
         long[] agg = importAgg.getOrDefault(id, new long[] {0L, 0L});
 
         s.put("id", id);
-        s.put("code", rs.getString("code"));
-        s.put("name", rs.getString("name"));
-        s.put("contactPerson", rs.getString("contact_person") != null ? rs.getString("contact_person") : "");
-        s.put("phone", rs.getString("phone") != null ? rs.getString("phone") : "");
+        s.put("code", rs.getString("ma_ncc"));
+        s.put("name", rs.getString("ten_ncc"));
+        s.put("contactPerson", rs.getString("nguoi_lien_he") != null ? rs.getString("nguoi_lien_he") : "");
+        s.put("phone", rs.getString("so_dien_thoai") != null ? rs.getString("so_dien_thoai") : "");
         s.put("email", rs.getString("email") != null ? rs.getString("email") : "");
-        s.put("address", rs.getString("address") != null ? rs.getString("address") : "");
-        s.put("taxCode", rs.getString("tax_code") != null ? rs.getString("tax_code") : "");
-        s.put("bankAccount", rs.getString("bank_account") != null ? rs.getString("bank_account") : "");
-        s.put("note", rs.getString("note") != null ? rs.getString("note") : "");
-        s.put("status", rs.getString("status") != null ? rs.getString("status") : "Đang hợp tác");
-        s.put("createdAt", rs.getString("created_at"));
+        s.put("address", rs.getString("dia_chi") != null ? rs.getString("dia_chi") : "");
+        s.put("taxCode", rs.getString("ma_so_thue") != null ? rs.getString("ma_so_thue") : "");
+        s.put("bankAccount", rs.getString("tai_khoan_nh") != null ? rs.getString("tai_khoan_nh") : "");
+        s.put("note", rs.getString("ghi_chu") != null ? rs.getString("ghi_chu") : "");
+        s.put("status", rs.getString("trang_thai") != null ? rs.getString("trang_thai") : "Đang hợp tác");
+        s.put("createdAt", rs.getString("ngay_tao"));
         s.put("importCount", agg[0]);
         s.put("totalImportedAmount", agg[1]);
         return s;
@@ -39,15 +39,15 @@ public class SupplierDao {
     private Map<String, long[]> loadImportAggregates(Connection c) throws SQLException {
         Map<String, long[]> map = new HashMap<>();
         String sql = """
-            SELECT supplier_id, COUNT(*) AS cnt, COALESCE(SUM(total_amount), 0) AS total_amt
-            FROM import_receipts
-            WHERE status != 'Đã hủy'
-            GROUP BY supplier_id
+            SELECT ma_nha_cung_cap, COUNT(*) AS cnt, COALESCE(SUM(tong_tien), 0) AS total_amt
+            FROM phieu_nhap
+            WHERE trang_thai != 'Đã hủy'
+            GROUP BY ma_nha_cung_cap
         """;
         try (PreparedStatement ps = c.prepareStatement(sql);
              ResultSet rs = ps.executeQuery()) {
             while (rs.next()) {
-                map.put(rs.getString("supplier_id"), new long[] {
+                map.put(rs.getString("ma_nha_cung_cap"), new long[] {
                     rs.getLong("cnt"),
                     rs.getLong("total_amt")
                 });
@@ -60,20 +60,20 @@ public class SupplierDao {
         Connection c = DatabaseConfig.getConnection();
         Map<String, long[]> importAgg = loadImportAggregates(c);
 
-        StringBuilder sql = new StringBuilder("SELECT * FROM suppliers WHERE 1=1 ");
+        StringBuilder sql = new StringBuilder("SELECT * FROM nha_cung_cap WHERE 1=1 ");
         List<Object> params = new ArrayList<>();
         if (status != null && !status.isBlank() && !"all".equalsIgnoreCase(status)) {
-            sql.append("AND status = ? ");
+            sql.append("AND trang_thai = ? ");
             params.add(status);
         }
 
         Map<String, String> colMap = Map.of(
-            "code", "code",
-            "name", "name",
-            "status", "status",
-            "createdAt", "created_at"
+            "code", "ma_ncc",
+            "name", "ten_ncc",
+            "status", "trang_thai",
+            "createdAt", "ngay_tao"
         );
-        String col = colMap.getOrDefault(sortBy != null ? sortBy : "createdAt", "created_at");
+        String col = colMap.getOrDefault(sortBy != null ? sortBy : "createdAt", "ngay_tao");
         String dir = "asc".equalsIgnoreCase(sortDir) ? "ASC" : "DESC";
         sql.append("ORDER BY ").append(col).append(" ").append(dir);
 
@@ -87,11 +87,11 @@ public class SupplierDao {
                     if (q != null && !q.trim().isEmpty()) {
                         String normQ = StringUtils.normalizeVn(q);
                         String target = StringUtils.normalizeVn(
-                            rs.getString("code") + " " +
-                            rs.getString("name") + " " +
-                            rs.getString("contact_person") + " " +
-                            rs.getString("phone") + " " +
-                            rs.getString("tax_code")
+                            rs.getString("ma_ncc") + " " +
+                            rs.getString("ten_ncc") + " " +
+                            rs.getString("nguoi_lien_he") + " " +
+                            rs.getString("so_dien_thoai") + " " +
+                            rs.getString("ma_so_thue")
                         );
                         if (!target.contains(normQ)) continue;
                     }
@@ -105,7 +105,7 @@ public class SupplierDao {
     public Map<String, Object> findById(String id) throws SQLException {
         Connection c = DatabaseConfig.getConnection();
         Map<String, long[]> importAgg = loadImportAggregates(c);
-        try (PreparedStatement ps = c.prepareStatement("SELECT * FROM suppliers WHERE id = ?")) {
+        try (PreparedStatement ps = c.prepareStatement("SELECT * FROM nha_cung_cap WHERE ma = ?")) {
             ps.setString(1, id);
             try (ResultSet rs = ps.executeQuery()) {
                 if (rs.next()) return mapRow(rs, importAgg);
@@ -130,7 +130,7 @@ public class SupplierDao {
         String createdAt = s.get("createdAt") != null ? (String) s.get("createdAt") : Instant.now().toString();
 
         try (PreparedStatement up = c.prepareStatement(
-            "UPDATE suppliers SET code = ?, name = ?, contact_person = ?, phone = ?, email = ?, address = ?, tax_code = ?, bank_account = ?, note = ?, status = ? WHERE id = ?"
+            "UPDATE nha_cung_cap SET ma_ncc = ?, ten_ncc = ?, nguoi_lien_he = ?, so_dien_thoai = ?, email = ?, dia_chi = ?, ma_so_thue = ?, tai_khoan_nh = ?, ghi_chu = ?, trang_thai = ? WHERE ma = ?"
         )) {
             up.setString(1, code);
             up.setString(2, name);
@@ -146,7 +146,7 @@ public class SupplierDao {
             if (up.executeUpdate() > 0) return;
         }
         try (PreparedStatement ins = c.prepareStatement(
-            "INSERT INTO suppliers (id, code, name, contact_person, phone, email, address, tax_code, bank_account, note, status, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
+            "INSERT INTO nha_cung_cap (ma, ma_ncc, ten_ncc, nguoi_lien_he, so_dien_thoai, email, dia_chi, ma_so_thue, tai_khoan_nh, ghi_chu, trang_thai, ngay_tao) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
         )) {
             ins.setString(1, id);
             ins.setString(2, code);
@@ -166,7 +166,7 @@ public class SupplierDao {
 
     public void deleteSupplier(String id) throws SQLException {
         Connection c = DatabaseConfig.getConnection();
-        try (PreparedStatement ps = c.prepareStatement("DELETE FROM suppliers WHERE id = ?")) {
+        try (PreparedStatement ps = c.prepareStatement("DELETE FROM nha_cung_cap WHERE ma = ?")) {
             ps.setString(1, id);
             ps.executeUpdate();
         }
@@ -174,7 +174,7 @@ public class SupplierDao {
 
     public int countSuppliers() throws SQLException {
         Connection c = DatabaseConfig.getConnection();
-        try (PreparedStatement ps = c.prepareStatement("SELECT COUNT(*) FROM suppliers");
+        try (PreparedStatement ps = c.prepareStatement("SELECT COUNT(*) FROM nha_cung_cap");
              ResultSet rs = ps.executeQuery()) {
             return rs.next() ? rs.getInt(1) : 0;
         }

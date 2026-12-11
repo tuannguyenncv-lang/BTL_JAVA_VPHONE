@@ -13,16 +13,16 @@ def main():
 
     # Clear target CMS tables cleanly before seeding fresh cohesive dataset
     for tbl in [
-        "brands",
-        "suppliers",
-        "products",
-        "import_receipts",
-        "orders",
-        "appointments",
-        "articles",
-        "media_folders",
-        "media_files",
-        "site_settings",
+        "thuong_hieu",
+        "nha_cung_cap",
+        "san_pham",
+        "phieu_nhap",
+        "don_hang",
+        "lich_hen",
+        "bai_viet",
+        "thu_muc",
+        "tep_tin",
+        "cau_hinh",
     ]:
         cur.execute(f"DELETE FROM {tbl}")
 
@@ -64,7 +64,7 @@ def main():
         ),
     ]
     cur.executemany(
-        "INSERT INTO brands (id, name, subtitle, category_key, image, is_visible) VALUES (?, ?, ?, ?, ?, ?)",
+        "INSERT INTO thuong_hieu (ma, ten_thuong_hieu, mo_ta_ngan, ma_danh_muc, anh_dai_dien, hien_thi) VALUES (?, ?, ?, ?, ?, ?)",
         brands,
     )
 
@@ -172,9 +172,9 @@ def main():
         ),
     ]
     cur.executemany(
-        """INSERT INTO suppliers (
-            id, code, name, contact_person, phone, email, address,
-            tax_code, bank_account, note, status, created_at
+        """INSERT INTO nha_cung_cap (
+            ma, ma_ncc, ten_ncc, nguoi_lien_he, so_dien_thoai, email, dia_chi,
+            ma_so_thue, tai_khoan_nh, ghi_chu, trang_thai, ngay_tao
         ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
         suppliers,
     )
@@ -687,11 +687,11 @@ def main():
     for p in products:
         html_desc = f"<p>{p['description']}</p>"
         cur.execute(
-            """INSERT INTO products (
-                id, slug, name, brand, category, price, original_price, status_note,
-                image, gallery_json, storages_json, colors_json, description,
-                html_description, specs_json, in_stock, is_visible, created_at,
-                stock_quantity, cost_price, supplier_id
+            """INSERT INTO san_pham (
+                ma, duong_dan, ten_san_pham, thuong_hieu, danh_muc, gia_ban, gia_goc, nhan_trang_thai,
+                anh_dai_dien, thu_vien_anh_json, dung_luong_json, mau_sac_json, mo_ta,
+                mo_ta_html, thong_so_json, con_hang, hien_thi, ngay_tao,
+                so_luong_ton, gia_von, ma_nha_cung_cap
             ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
             (
                 p["id"],
@@ -896,10 +896,10 @@ def main():
         t_amt = sum(i["lineTotal"] for i in items)
         paid = int(round(t_amt * paid_ratio))
         cur.execute(
-            """INSERT INTO import_receipts (
-                id, receipt_code, supplier_id, supplier_name, items_json,
-                total_quantity, total_amount, paid_amount, payment_status,
-                status, warehouse, note, created_at
+            """INSERT INTO phieu_nhap (
+                ma, ma_phieu_nhap, ma_nha_cung_cap, ten_nha_cung_cap, danh_sach_sp_json,
+                tong_so_luong, tong_tien, da_thanh_toan, trang_thai_tt,
+                trang_thai, kho_nhap, ghi_chu, ngay_tao
             ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
             (
                 iid,
@@ -991,10 +991,10 @@ def main():
         pref = f"FT26{100000 + idx}" if pstatus == "PAID" else None
         paid_at = cat if pstatus == "PAID" else None
         cur.execute(
-            """INSERT INTO orders (
-                id, order_code, customer_name, customer_phone, customer_address,
-                payment_method, shipping_method, payment_status, payment_ref, paid_at,
-                note, items_json, subtotal, shipping_fee, total_amount, status, created_at
+            """INSERT INTO don_hang (
+                ma, ma_don_hang, ten_khach_hang, so_dien_thoai, dia_chi,
+                phuong_thuc_tt, phuong_thuc_gh, trang_thai_tt, ma_giao_dich, ngay_thanh_toan,
+                ghi_chu, danh_sach_sp_json, tam_tinh, phi_van_chuyen, tong_tien, trang_thai, ngay_tao
             ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
             (
                 f"ord-{idx:04d}",
@@ -1032,9 +1032,9 @@ def main():
         ("apt-009", "Ngô Kiến Huy", "0908123987", "VPhone Lounge — Hải Châu, Đà Nẵng", "OPPO Find X8 Pro Hasselblad", "2026-12-09", "10:00 – 11:00", "", "Chờ xác nhận", "2026-12-06T19:10:00.000Z"),
     ]
     cur.executemany(
-        """INSERT INTO appointments (
-            id, customer_name, customer_phone, showroom, product_interest,
-            appt_date, time_slot, note, status, created_at
+        """INSERT INTO lich_hen (
+            ma, ten_khach_hang, so_dien_thoai, cua_hang, san_pham_quan_tam,
+            ngay_hen, khung_gio, ghi_chu, trang_thai, ngay_tao
         ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
         appointments,
     )
@@ -1142,9 +1142,9 @@ def main():
     for a in articles:
         html_c = "".join(f"<p>{p}</p>" for p in a["paragraphs"])
         cur.execute(
-            """INSERT INTO articles (
-                id, slug, title, category, read_time, published_at,
-                author, excerpt, content_json, html_content, image, is_visible
+            """INSERT INTO bai_viet (
+                ma, duong_dan, tieu_de, danh_muc, thoi_gian_doc, ngay_dang,
+                tac_gia, tom_tat, noi_dung_json, noi_dung_html, anh_dai_dien, hien_thi
             ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1)""",
             (
                 a["id"],
@@ -1171,7 +1171,7 @@ def main():
         ("fld-payment", "QR Thanh toán & Biểu tượng", None, "2026-10-01T08:15:00.000Z"),
     ]
     cur.executemany(
-        "INSERT INTO media_folders (id, name, parent_id, created_at) VALUES (?, ?, ?, ?)",
+        "INSERT INTO thu_muc (ma, ten_thu_muc, ma_thu_muc_cha, ngay_tao) VALUES (?, ?, ?, ?)",
         folders,
     )
 
@@ -1193,8 +1193,8 @@ def main():
     ]
     for mid, fid, mname, murl, mime, ext, sz in media_items:
         cur.execute(
-            """INSERT INTO media_files (
-                id, folder_id, name, url, mime_type, ext, size_bytes, width, height, created_at
+            """INSERT INTO tep_tin (
+                ma, ma_thu_muc, ten_tep, duong_dan, loai_mime, duoi_tep, kich_thuoc, chieu_rong, chieu_cao, ngay_tao
             ) VALUES (?, ?, ?, ?, ?, ?, ?, 1200, 900, '2026-11-10T09:00:00.000Z')""",
             (mid, fid, mname, murl, mime, ext, sz),
         )
@@ -1296,7 +1296,7 @@ def main():
     }
 
     cur.executemany(
-        "INSERT INTO site_settings (key_name, value_json) VALUES (?, ?)",
+        "INSERT INTO cau_hinh (ten_khoa, gia_tri_json) VALUES (?, ?)",
         [
             ("hero", json.dumps(hero_cfg, ensure_ascii=False)),
             ("videoShowcase", json.dumps(video_cfg, ensure_ascii=False)),

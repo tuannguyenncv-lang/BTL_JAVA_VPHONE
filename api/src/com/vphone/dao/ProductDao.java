@@ -26,71 +26,71 @@ public class ProductDao {
 
     private Map<String, Object> mapRow(ResultSet rs) throws SQLException {
         Map<String, Object> p = new HashMap<>();
-        String name = rs.getString("name");
-        String slug = rs.getString("slug");
+        String name = rs.getString("ten_san_pham");
+        String slug = rs.getString("duong_dan");
         if (slug == null || slug.isBlank()) {
             slug = toSlug(name);
         }
-        String description = rs.getString("description");
-        String htmlDescription = rs.getString("html_description");
+        String description = rs.getString("mo_ta");
+        String htmlDescription = rs.getString("mo_ta_html");
         if ((htmlDescription == null || htmlDescription.isBlank()) && description != null && !description.isBlank()) {
             htmlDescription = "<p>" + description + "</p>";
         }
-        List<?> gallery = JsonUtils.fromJson(rs.getString("gallery_json"), List.class);
+        List<?> gallery = JsonUtils.fromJson(rs.getString("thu_vien_anh_json"), List.class);
 
-        int stockQty = rs.getObject("stock_quantity") != null ? rs.getInt("stock_quantity") : (rs.getInt("in_stock") == 1 ? 10 : 0);
-        long costPrice = rs.getObject("cost_price") != null ? rs.getLong("cost_price") : 0L;
+        int stockQty = rs.getObject("so_luong_ton") != null ? rs.getInt("so_luong_ton") : (rs.getInt("con_hang") == 1 ? 10 : 0);
+        long costPrice = rs.getObject("gia_von") != null ? rs.getLong("gia_von") : 0L;
 
-        p.put("id", rs.getString("id"));
+        p.put("id", rs.getString("ma"));
         p.put("slug", slug);
         p.put("name", name);
-        p.put("brand", rs.getString("brand"));
-        p.put("category", rs.getString("category"));
-        p.put("price", rs.getLong("price"));
-        p.put("originalPrice", rs.getLong("original_price") > 0 ? rs.getLong("original_price") : null);
+        p.put("brand", rs.getString("thuong_hieu"));
+        p.put("category", rs.getString("danh_muc"));
+        p.put("price", rs.getLong("gia_ban"));
+        p.put("originalPrice", rs.getLong("gia_goc") > 0 ? rs.getLong("gia_goc") : null);
         p.put("costPrice", costPrice);
         p.put("stockQuantity", stockQty);
-        p.put("supplierId", rs.getString("supplier_id"));
-        p.put("statusNote", rs.getString("status_note"));
-        p.put("image", rs.getString("image"));
+        p.put("supplierId", rs.getString("ma_nha_cung_cap"));
+        p.put("statusNote", rs.getString("nhan_trang_thai"));
+        p.put("image", rs.getString("anh_dai_dien"));
         p.put("gallery", gallery != null ? gallery : Collections.emptyList());
-        p.put("storages", JsonUtils.fromJson(rs.getString("storages_json"), List.class));
-        p.put("colors", JsonUtils.fromJson(rs.getString("colors_json"), List.class));
+        p.put("storages", JsonUtils.fromJson(rs.getString("dung_luong_json"), List.class));
+        p.put("colors", JsonUtils.fromJson(rs.getString("mau_sac_json"), List.class));
         p.put("description", description != null ? description : "");
         p.put("htmlDescription", htmlDescription != null ? htmlDescription : "");
-        p.put("specs", JsonUtils.fromJson(rs.getString("specs_json"), List.class));
-        p.put("inStock", rs.getInt("in_stock") == 1);
-        p.put("isVisible", rs.getInt("is_visible") == 1);
-        p.put("createdAt", rs.getString("created_at"));
+        p.put("specs", JsonUtils.fromJson(rs.getString("thong_so_json"), List.class));
+        p.put("inStock", rs.getInt("con_hang") == 1);
+        p.put("isVisible", rs.getInt("hien_thi") == 1);
+        p.put("createdAt", rs.getString("ngay_tao"));
         return p;
     }
 
     public List<Map<String, Object>> findProducts(String q, String category, String status, String sortBy, String sortDir) throws SQLException {
-        StringBuilder sql = new StringBuilder("SELECT * FROM products WHERE 1=1 ");
+        StringBuilder sql = new StringBuilder("SELECT * FROM san_pham WHERE 1=1 ");
         List<Object> params = new ArrayList<>();
 
         if (category != null && !category.isEmpty() && !category.equals("all")) {
-            sql.append("AND category = ? ");
+            sql.append("AND danh_muc = ? ");
             params.add(category);
         }
 
         if ("visible".equalsIgnoreCase(status)) {
-            sql.append("AND is_visible = 1 ");
+            sql.append("AND hien_thi = 1 ");
         } else if ("hidden".equalsIgnoreCase(status)) {
-            sql.append("AND is_visible = 0 ");
+            sql.append("AND hien_thi = 0 ");
         }
 
-        String col = "created_at";
+        String col = "ngay_tao";
         if (sortBy != null && !sortBy.trim().isEmpty()) {
             Map<String, String> colMap = Map.of(
-                "name", "name",
-                "price", "price",
-                "brand", "brand",
-                "category", "category",
-                "createdAt", "created_at",
-                "isVisible", "is_visible"
+                "name", "ten_san_pham",
+                "price", "gia_ban",
+                "brand", "thuong_hieu",
+                "category", "danh_muc",
+                "createdAt", "ngay_tao",
+                "isVisible", "hien_thi"
             );
-            col = colMap.getOrDefault(sortBy, "created_at");
+            col = colMap.getOrDefault(sortBy, "ngay_tao");
         }
         String dir = "asc".equalsIgnoreCase(sortDir) ? "ASC" : "DESC";
 
@@ -106,7 +106,7 @@ public class ProductDao {
                 while (rs.next()) {
                     if (q != null && !q.trim().isEmpty()) {
                         String normQ = StringUtils.normalizeVn(q);
-                        String normTarget = StringUtils.normalizeVn(rs.getString("name") + " " + rs.getString("brand") + " " + rs.getString("description"));
+                        String normTarget = StringUtils.normalizeVn(rs.getString("ten_san_pham") + " " + rs.getString("thuong_hieu") + " " + rs.getString("mo_ta"));
                         if (!normTarget.contains(normQ)) {
                             continue;
                         }
@@ -122,7 +122,7 @@ public class ProductDao {
         if (slugOrId == null || slugOrId.isBlank()) return null;
         String target = slugOrId.trim().toLowerCase();
         Connection c = DatabaseConfig.getConnection();
-        String sql = "SELECT * FROM products WHERE LOWER(slug) = ? OR id = ?" + DatabaseConfig.limitClause(1);
+        String sql = "SELECT * FROM san_pham WHERE LOWER(duong_dan) = ? OR ma = ?" + DatabaseConfig.limitClause(1);
         try (PreparedStatement ps = c.prepareStatement(sql)) {
             ps.setString(1, target);
             ps.setString(2, slugOrId.trim());
@@ -169,7 +169,7 @@ public class ProductDao {
         String supplierId = (String) p.get("supplierId");
 
         try (PreparedStatement up = c.prepareStatement(
-            "UPDATE products SET slug = ?, name = ?, brand = ?, category = ?, price = ?, original_price = ?, status_note = ?, image = ?, gallery_json = ?, storages_json = ?, colors_json = ?, description = ?, html_description = ?, specs_json = ?, in_stock = ?, is_visible = ?, stock_quantity = COALESCE(?, stock_quantity), cost_price = COALESCE(?, cost_price), supplier_id = COALESCE(?, supplier_id) WHERE id = ?"
+            "UPDATE san_pham SET duong_dan = ?, ten_san_pham = ?, thuong_hieu = ?, danh_muc = ?, gia_ban = ?, gia_goc = ?, nhan_trang_thai = ?, anh_dai_dien = ?, thu_vien_anh_json = ?, dung_luong_json = ?, mau_sac_json = ?, mo_ta = ?, mo_ta_html = ?, thong_so_json = ?, con_hang = ?, hien_thi = ?, so_luong_ton = COALESCE(?, so_luong_ton), gia_von = COALESCE(?, gia_von), ma_nha_cung_cap = COALESCE(?, ma_nha_cung_cap) WHERE ma = ?"
         )) {
             up.setString(1, slug);
             up.setString(2, name);
@@ -194,7 +194,7 @@ public class ProductDao {
             if (up.executeUpdate() > 0) return;
         }
         try (PreparedStatement ins = c.prepareStatement(
-            "INSERT INTO products (id, slug, name, brand, category, price, original_price, status_note, image, gallery_json, storages_json, colors_json, description, html_description, specs_json, in_stock, is_visible, created_at, stock_quantity, cost_price, supplier_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
+            "INSERT INTO san_pham (ma, duong_dan, ten_san_pham, thuong_hieu, danh_muc, gia_ban, gia_goc, nhan_trang_thai, anh_dai_dien, thu_vien_anh_json, dung_luong_json, mau_sac_json, mo_ta, mo_ta_html, thong_so_json, con_hang, hien_thi, ngay_tao, so_luong_ton, gia_von, ma_nha_cung_cap) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
         )) {
             ins.setString(1, id);
             ins.setString(2, slug);
@@ -230,36 +230,36 @@ public class ProductDao {
     ) throws SQLException {
         Connection c = DatabaseConfig.getConnection();
         int currentStock = 0;
-        try (PreparedStatement ps = c.prepareStatement("SELECT stock_quantity, in_stock FROM products WHERE id = ?")) {
+        try (PreparedStatement ps = c.prepareStatement("SELECT so_luong_ton, con_hang FROM san_pham WHERE ma = ?")) {
             ps.setString(1, productId);
             try (ResultSet rs = ps.executeQuery()) {
                 if (!rs.next()) return;
-                currentStock = rs.getObject("stock_quantity") != null
-                    ? rs.getInt("stock_quantity")
-                    : (rs.getInt("in_stock") == 1 ? 10 : 0);
+                currentStock = rs.getObject("so_luong_ton") != null
+                    ? rs.getInt("so_luong_ton")
+                    : (rs.getInt("con_hang") == 1 ? 10 : 0);
             }
         }
         int nextStock = Math.max(0, currentStock + deltaQty);
         int nextInStock = nextStock > 0 ? 1 : 0;
 
-        StringBuilder sql = new StringBuilder("UPDATE products SET stock_quantity = ?, in_stock = ? ");
+        StringBuilder sql = new StringBuilder("UPDATE san_pham SET so_luong_ton = ?, con_hang = ? ");
         List<Object> params = new ArrayList<>();
         params.add(nextStock);
         params.add(nextInStock);
 
         if (costPrice != null && costPrice > 0) {
-            sql.append(", cost_price = ? ");
+            sql.append(", gia_von = ? ");
             params.add(costPrice);
         }
         if (newSellPrice != null && newSellPrice > 0) {
-            sql.append(", price = ? ");
+            sql.append(", gia_ban = ? ");
             params.add(newSellPrice);
         }
         if (supplierId != null && !supplierId.isBlank()) {
-            sql.append(", supplier_id = ? ");
+            sql.append(", ma_nha_cung_cap = ? ");
             params.add(supplierId);
         }
-        sql.append("WHERE id = ?");
+        sql.append("WHERE ma = ?");
         params.add(productId);
 
         try (PreparedStatement ps = c.prepareStatement(sql.toString())) {
@@ -272,7 +272,7 @@ public class ProductDao {
 
     public void deleteProduct(String id) throws SQLException {
         Connection c = DatabaseConfig.getConnection();
-        String sql = "DELETE FROM products WHERE id = ?";
+        String sql = "DELETE FROM san_pham WHERE ma = ?";
         try (PreparedStatement ps = c.prepareStatement(sql)) {
             ps.setString(1, id);
             ps.execute();
@@ -281,7 +281,7 @@ public class ProductDao {
 
     public int countProducts() throws SQLException {
         Connection c = DatabaseConfig.getConnection();
-        try (PreparedStatement ps = c.prepareStatement("SELECT COUNT(*) FROM products");
+        try (PreparedStatement ps = c.prepareStatement("SELECT COUNT(*) FROM san_pham");
              ResultSet rs = ps.executeQuery()) {
             return rs.next() ? rs.getInt(1) : 0;
         }

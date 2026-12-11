@@ -25,14 +25,14 @@ public class ArticleDao {
 
     private Map<String, Object> mapRow(ResultSet rs) throws SQLException {
         Map<String, Object> a = new HashMap<>();
-        String id = rs.getString("id");
-        String title = rs.getString("title");
-        String slug = rs.getString("slug");
+        String id = rs.getString("ma");
+        String title = rs.getString("tieu_de");
+        String slug = rs.getString("duong_dan");
         if (slug == null || slug.isBlank()) {
             slug = toSlug(title);
         }
-        List<?> contentList = JsonUtils.fromJson(rs.getString("content_json"), List.class);
-        String htmlContent = rs.getString("html_content");
+        List<?> contentList = JsonUtils.fromJson(rs.getString("noi_dung_json"), List.class);
+        String htmlContent = rs.getString("noi_dung_html");
         if ((htmlContent == null || htmlContent.isBlank()) && contentList != null && !contentList.isEmpty()) {
             StringBuilder sb = new StringBuilder();
             for (Object p : contentList) {
@@ -46,30 +46,30 @@ public class ArticleDao {
         a.put("id", id);
         a.put("slug", slug);
         a.put("title", title);
-        a.put("category", rs.getString("category"));
-        a.put("readTime", rs.getString("read_time"));
-        a.put("publishedAt", rs.getString("published_at"));
-        a.put("author", rs.getString("author"));
-        a.put("excerpt", rs.getString("excerpt"));
+        a.put("category", rs.getString("danh_muc"));
+        a.put("readTime", rs.getString("thoi_gian_doc"));
+        a.put("publishedAt", rs.getString("ngay_dang"));
+        a.put("author", rs.getString("tac_gia"));
+        a.put("excerpt", rs.getString("tom_tat"));
         a.put("content", contentList);
         a.put("htmlContent", htmlContent != null ? htmlContent : "");
-        a.put("image", rs.getString("image"));
-        a.put("isVisible", rs.getInt("is_visible") == 1);
+        a.put("image", rs.getString("anh_dai_dien"));
+        a.put("isVisible", rs.getInt("hien_thi") == 1);
         return a;
     }
 
     public List<Map<String, Object>> findArticles(String q, String sortBy, String sortDir) throws SQLException {
-        String col = "title".equalsIgnoreCase(sortBy) ? "title" : "published_at";
+        String col = "title".equalsIgnoreCase(sortBy) ? "tieu_de" : "ngay_dang";
         String dir = "asc".equalsIgnoreCase(sortDir) ? "ASC" : "DESC";
 
         List<Map<String, Object>> list = new ArrayList<>();
         Connection c = DatabaseConfig.getConnection();
         try (Statement st = c.createStatement();
-             ResultSet rs = st.executeQuery("SELECT * FROM articles ORDER BY " + col + " " + dir)) {
+             ResultSet rs = st.executeQuery("SELECT * FROM bai_viet ORDER BY " + col + " " + dir)) {
             while (rs.next()) {
                 if (q != null && !q.trim().isEmpty()) {
                     String normQ = StringUtils.normalizeVn(q);
-                    String normTarget = StringUtils.normalizeVn(rs.getString("title") + " " + rs.getString("excerpt") + " " + rs.getString("category"));
+                    String normTarget = StringUtils.normalizeVn(rs.getString("tieu_de") + " " + rs.getString("tom_tat") + " " + rs.getString("danh_muc"));
                     if (!normTarget.contains(normQ)) continue;
                 }
                 list.add(mapRow(rs));
@@ -82,7 +82,7 @@ public class ArticleDao {
         if (slugOrId == null || slugOrId.isBlank()) return null;
         String target = slugOrId.trim().toLowerCase();
         Connection c = DatabaseConfig.getConnection();
-        String sql = "SELECT * FROM articles WHERE LOWER(slug) = ? OR id = ?" + DatabaseConfig.limitClause(1);
+        String sql = "SELECT * FROM bai_viet WHERE LOWER(duong_dan) = ? OR ma = ?" + DatabaseConfig.limitClause(1);
         try (PreparedStatement ps = c.prepareStatement(sql)) {
             ps.setString(1, target);
             ps.setString(2, slugOrId.trim());
@@ -118,7 +118,7 @@ public class ArticleDao {
         int vis = Boolean.TRUE.equals(a.get("isVisible")) ? 1 : 0;
 
         try (PreparedStatement up = c.prepareStatement(
-            "UPDATE articles SET slug = ?, title = ?, category = ?, read_time = ?, published_at = ?, author = ?, excerpt = ?, content_json = ?, html_content = ?, image = ?, is_visible = ? WHERE id = ?"
+            "UPDATE bai_viet SET duong_dan = ?, tieu_de = ?, danh_muc = ?, thoi_gian_doc = ?, ngay_dang = ?, tac_gia = ?, tom_tat = ?, noi_dung_json = ?, noi_dung_html = ?, anh_dai_dien = ?, hien_thi = ? WHERE ma = ?"
         )) {
             up.setString(1, slug);
             up.setString(2, title);
@@ -135,7 +135,7 @@ public class ArticleDao {
             if (up.executeUpdate() > 0) return;
         }
         try (PreparedStatement ins = c.prepareStatement(
-            "INSERT INTO articles (id, slug, title, category, read_time, published_at, author, excerpt, content_json, html_content, image, is_visible) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
+            "INSERT INTO bai_viet (ma, duong_dan, tieu_de, danh_muc, thoi_gian_doc, ngay_dang, tac_gia, tom_tat, noi_dung_json, noi_dung_html, anh_dai_dien, hien_thi) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
         )) {
             ins.setString(1, id);
             ins.setString(2, slug);
@@ -155,7 +155,7 @@ public class ArticleDao {
 
     public void deleteArticle(String id) throws SQLException {
         Connection c = DatabaseConfig.getConnection();
-        String sql = "DELETE FROM articles WHERE id = ?";
+        String sql = "DELETE FROM bai_viet WHERE ma = ?";
         try (PreparedStatement ps = c.prepareStatement(sql)) {
             ps.setString(1, id);
             ps.execute();
@@ -164,7 +164,7 @@ public class ArticleDao {
 
     public int countArticles() throws SQLException {
         Connection c = DatabaseConfig.getConnection();
-        try (PreparedStatement ps = c.prepareStatement("SELECT COUNT(*) FROM articles");
+        try (PreparedStatement ps = c.prepareStatement("SELECT COUNT(*) FROM bai_viet");
              ResultSet rs = ps.executeQuery()) {
             return rs.next() ? rs.getInt(1) : 0;
         }
