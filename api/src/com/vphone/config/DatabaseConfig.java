@@ -99,238 +99,210 @@ public class DatabaseConfig {
         try {
             Connection c = getConnection();
             try (Statement st = c.createStatement()) {
-                // 1. Products table
+                // 1. Products table (SAN_PHAM)
                 execDdl(st, """
-                    CREATE TABLE IF NOT EXISTS products (
-                        id VARCHAR(64) PRIMARY KEY,
-                        slug VARCHAR(255),
-                        name VARCHAR(255) NOT NULL,
-                        brand VARCHAR(128) NOT NULL,
-                        category VARCHAR(64) NOT NULL,
-                        price BIGINT NOT NULL,
-                        original_price BIGINT,
-                        status_note VARCHAR(128),
-                        image TEXT,
-                        gallery_json TEXT,
-                        storages_json TEXT,
-                        colors_json TEXT,
-                        description TEXT,
-                        html_description TEXT,
-                        specs_json TEXT,
-                        in_stock INT DEFAULT 1,
-                        is_visible INT DEFAULT 1,
-                        created_at VARCHAR(64)
+                    CREATE TABLE IF NOT EXISTS san_pham (
+                        ma VARCHAR(64) PRIMARY KEY,
+                        duong_dan VARCHAR(255),
+                        ten_san_pham VARCHAR(255) NOT NULL,
+                        thuong_hieu VARCHAR(128) NOT NULL,
+                        danh_muc VARCHAR(64) NOT NULL,
+                        gia_ban BIGINT NOT NULL,
+                        gia_goc BIGINT,
+                        nhan_trang_thai VARCHAR(128),
+                        anh_dai_dien TEXT,
+                        thu_vien_anh_json TEXT,
+                        dung_luong_json TEXT,
+                        mau_sac_json TEXT,
+                        mo_ta TEXT,
+                        mo_ta_html TEXT,
+                        thong_so_json TEXT,
+                        con_hang INT DEFAULT 1,
+                        hien_thi INT DEFAULT 1,
+                        ngay_tao VARCHAR(64),
+                        so_luong_ton INT DEFAULT 10,
+                        gia_von BIGINT DEFAULT 0,
+                        ma_nha_cung_cap VARCHAR(64)
                     );
                 """);
 
-                String[] productMigrations = {
-                    "ALTER TABLE products ADD COLUMN slug VARCHAR(255)",
-                    "ALTER TABLE products ADD COLUMN gallery_json TEXT",
-                    "ALTER TABLE products ADD COLUMN html_description TEXT",
-                    "ALTER TABLE products ADD COLUMN stock_quantity INT DEFAULT 10",
-                    "ALTER TABLE products ADD COLUMN cost_price BIGINT DEFAULT 0",
-                    "ALTER TABLE products ADD COLUMN supplier_id VARCHAR(64)"
-                };
-                for (String mig : productMigrations) {
-                    try { execDdl(st, mig); } catch (SQLException ignored) {}
-                }
-
-                // 2. Brands table
+                // 2. Brands table (THUONG_HIEU)
                 execDdl(st, """
-                    CREATE TABLE IF NOT EXISTS brands (
-                        id VARCHAR(64) PRIMARY KEY,
-                        name VARCHAR(128) NOT NULL,
-                        subtitle VARCHAR(255),
-                        category_key VARCHAR(64) NOT NULL,
-                        image TEXT,
-                        is_visible INT DEFAULT 1
+                    CREATE TABLE IF NOT EXISTS thuong_hieu (
+                        ma VARCHAR(64) PRIMARY KEY,
+                        ten_thuong_hieu VARCHAR(128) NOT NULL,
+                        mo_ta_ngan VARCHAR(255),
+                        ma_danh_muc VARCHAR(64) NOT NULL,
+                        anh_dai_dien TEXT,
+                        hien_thi INT DEFAULT 1
                     );
                 """);
 
-                // 3. Articles table
+                // 3. Articles table (BAI_VIET)
                 execDdl(st, """
-                    CREATE TABLE IF NOT EXISTS articles (
-                        id VARCHAR(64) PRIMARY KEY,
-                        slug VARCHAR(255),
-                        title VARCHAR(255) NOT NULL,
-                        category VARCHAR(128),
-                        read_time VARCHAR(64),
-                        published_at VARCHAR(64),
-                        author VARCHAR(128),
-                        excerpt TEXT,
-                        content_json TEXT,
-                        html_content TEXT,
-                        image TEXT,
-                        is_visible INT DEFAULT 1
+                    CREATE TABLE IF NOT EXISTS bai_viet (
+                        ma VARCHAR(64) PRIMARY KEY,
+                        duong_dan VARCHAR(255),
+                        tieu_de VARCHAR(255) NOT NULL,
+                        danh_muc VARCHAR(128),
+                        thoi_gian_doc VARCHAR(64),
+                        ngay_dang VARCHAR(64),
+                        tac_gia VARCHAR(128),
+                        tom_tat TEXT,
+                        noi_dung_json TEXT,
+                        noi_dung_html TEXT,
+                        anh_dai_dien TEXT,
+                        hien_thi INT DEFAULT 1
                     );
                 """);
 
-                String[] articleMigrations = {
-                    "ALTER TABLE articles ADD COLUMN slug VARCHAR(255)",
-                    "ALTER TABLE articles ADD COLUMN html_content TEXT"
-                };
-                for (String mig : articleMigrations) {
-                    try { execDdl(st, mig); } catch (SQLException ignored) {}
-                }
-
-                // 4. Orders table
+                // 4. Orders table (DON_HANG)
                 execDdl(st, """
-                    CREATE TABLE IF NOT EXISTS orders (
-                        id VARCHAR(64) PRIMARY KEY,
-                        order_code VARCHAR(64) NOT NULL,
-                        customer_name VARCHAR(128) NOT NULL,
-                        customer_phone VARCHAR(32) NOT NULL,
-                        customer_address TEXT NOT NULL,
-                        payment_method VARCHAR(64) NOT NULL,
-                        shipping_method VARCHAR(64) DEFAULT 'Giao hỏa tốc 2H',
-                        payment_status VARCHAR(32) DEFAULT 'UNPAID',
-                        payment_ref VARCHAR(128),
-                        paid_at VARCHAR(64),
-                        note TEXT,
-                        items_json TEXT NOT NULL,
-                        subtotal BIGINT NOT NULL,
-                        shipping_fee BIGINT NOT NULL,
-                        total_amount BIGINT NOT NULL,
-                        status VARCHAR(64) NOT NULL,
-                        created_at VARCHAR(64) NOT NULL
+                    CREATE TABLE IF NOT EXISTS don_hang (
+                        ma VARCHAR(64) PRIMARY KEY,
+                        ma_don_hang VARCHAR(64) NOT NULL,
+                        ma_khach_hang VARCHAR(64),
+                        ten_khach_hang VARCHAR(128) NOT NULL,
+                        so_dien_thoai VARCHAR(32) NOT NULL,
+                        dia_chi TEXT NOT NULL,
+                        phuong_thuc_tt VARCHAR(64) NOT NULL,
+                        phuong_thuc_gh VARCHAR(64) DEFAULT 'Giao hỏa tốc 2H',
+                        trang_thai_tt VARCHAR(32) DEFAULT 'UNPAID',
+                        ma_giao_dich VARCHAR(128),
+                        ngay_thanh_toan VARCHAR(64),
+                        ghi_chu TEXT,
+                        danh_sach_sp_json TEXT NOT NULL,
+                        tam_tinh BIGINT NOT NULL,
+                        phi_van_chuyen BIGINT NOT NULL,
+                        tong_tien BIGINT NOT NULL,
+                        trang_thai VARCHAR(64) NOT NULL,
+                        ngay_tao VARCHAR(64) NOT NULL
                     );
                 """);
 
-                // Safe schema migration for existing orders table
-                String[] orderMigrations = {
-                    "ALTER TABLE orders ADD COLUMN shipping_method VARCHAR(64) DEFAULT 'Giao hỏa tốc 2H'",
-                    "ALTER TABLE orders ADD COLUMN payment_status VARCHAR(32) DEFAULT 'UNPAID'",
-                    "ALTER TABLE orders ADD COLUMN payment_ref VARCHAR(128)",
-                    "ALTER TABLE orders ADD COLUMN paid_at VARCHAR(64)",
-                    "ALTER TABLE orders ADD COLUMN customer_id VARCHAR(64)"
-                };
-                for (String mig : orderMigrations) {
-                    try { execDdl(st, mig); } catch (SQLException ignored) {}
-                }
-
-                // 5. Appointments table
+                // 5. Appointments table (LICH_HEN)
                 execDdl(st, """
-                    CREATE TABLE IF NOT EXISTS appointments (
-                        id VARCHAR(64) PRIMARY KEY,
-                        customer_name VARCHAR(128) NOT NULL,
-                        customer_phone VARCHAR(32) NOT NULL,
-                        showroom VARCHAR(255) NOT NULL,
-                        product_interest VARCHAR(255) NOT NULL,
-                        appt_date VARCHAR(64) NOT NULL,
-                        time_slot VARCHAR(64) NOT NULL,
-                        note TEXT,
-                        status VARCHAR(64) NOT NULL,
-                        created_at VARCHAR(64) NOT NULL
+                    CREATE TABLE IF NOT EXISTS lich_hen (
+                        ma VARCHAR(64) PRIMARY KEY,
+                        ten_khach_hang VARCHAR(128) NOT NULL,
+                        so_dien_thoai VARCHAR(32) NOT NULL,
+                        cua_hang VARCHAR(255) NOT NULL,
+                        san_pham_quan_tam VARCHAR(255) NOT NULL,
+                        ngay_hen VARCHAR(64) NOT NULL,
+                        khung_gio VARCHAR(64) NOT NULL,
+                        ghi_chu TEXT,
+                        trang_thai VARCHAR(64) NOT NULL,
+                        ngay_tao VARCHAR(64) NOT NULL
                     );
                 """);
 
-                // 6. Site Settings table
+                // 6. Site Settings table (CAU_HINH)
                 execDdl(st, """
-                    CREATE TABLE IF NOT EXISTS site_settings (
-                        key_name VARCHAR(64) PRIMARY KEY,
-                        value_json TEXT NOT NULL
+                    CREATE TABLE IF NOT EXISTS cau_hinh (
+                        ten_khoa VARCHAR(64) PRIMARY KEY,
+                        gia_tri_json TEXT NOT NULL
                     );
                 """);
 
-                // 7. Media folders & files
+                // 7. Media folders & files (THU_MUC & TEP_TIN)
                 execDdl(st, """
-                    CREATE TABLE IF NOT EXISTS media_folders (
-                        id VARCHAR(64) PRIMARY KEY,
-                        name VARCHAR(255) NOT NULL,
-                        parent_id VARCHAR(64),
-                        created_at VARCHAR(64)
+                    CREATE TABLE IF NOT EXISTS thu_muc (
+                        ma VARCHAR(64) PRIMARY KEY,
+                        ten_thu_muc VARCHAR(255) NOT NULL,
+                        ma_thu_muc_cha VARCHAR(64),
+                        ngay_tao VARCHAR(64)
                     );
                 """);
                 execDdl(st, """
-                    CREATE TABLE IF NOT EXISTS media_files (
-                        id VARCHAR(64) PRIMARY KEY,
-                        folder_id VARCHAR(64),
-                        name VARCHAR(255) NOT NULL,
-                        url TEXT NOT NULL,
-                        mime_type VARCHAR(64),
-                        ext VARCHAR(32),
-                        size_bytes BIGINT,
-                        width INT,
-                        height INT,
-                        created_at VARCHAR(64)
-                    );
-                """);
-
-                // 8. User sessions & audit
-                execDdl(st, """
-                    CREATE TABLE IF NOT EXISTS user_sessions (
-                        token VARCHAR(128) PRIMARY KEY,
-                        username VARCHAR(64) NOT NULL,
-                        expires_at BIGINT NOT NULL
-                    );
-                """);
-                execDdl(st, """
-                    CREATE TABLE IF NOT EXISTS audit_logs (
-                        id VARCHAR(64) PRIMARY KEY,
-                        actor VARCHAR(64) NOT NULL,
-                        action VARCHAR(128) NOT NULL,
-                        target_type VARCHAR(64),
-                        target_id VARCHAR(64),
-                        details TEXT,
-                        created_at VARCHAR(64) NOT NULL
+                    CREATE TABLE IF NOT EXISTS tep_tin (
+                        ma VARCHAR(64) PRIMARY KEY,
+                        ma_thu_muc VARCHAR(64),
+                        ten_tep VARCHAR(255) NOT NULL,
+                        duong_dan TEXT NOT NULL,
+                        loai_mime VARCHAR(64),
+                        duoi_tep VARCHAR(32),
+                        kich_thuoc BIGINT,
+                        chieu_rong INT,
+                        chieu_cao INT,
+                        ngay_tao VARCHAR(64)
                     );
                 """);
 
-                // 9. Suppliers table
+                // 8. User sessions & audit (PHIEN_QUAN_TRI & NHAT_KY)
                 execDdl(st, """
-                    CREATE TABLE IF NOT EXISTS suppliers (
-                        id VARCHAR(64) PRIMARY KEY,
-                        code VARCHAR(64) NOT NULL,
-                        name VARCHAR(255) NOT NULL,
-                        contact_person VARCHAR(128),
-                        phone VARCHAR(32),
+                    CREATE TABLE IF NOT EXISTS phien_quan_tri (
+                        ma_phien VARCHAR(128) PRIMARY KEY,
+                        ten_dang_nhap VARCHAR(64) NOT NULL,
+                        het_han_luc BIGINT NOT NULL
+                    );
+                """);
+                execDdl(st, """
+                    CREATE TABLE IF NOT EXISTS nhat_ky (
+                        ma VARCHAR(64) PRIMARY KEY,
+                        nguoi_thuc_hien VARCHAR(64) NOT NULL,
+                        hanh_dong VARCHAR(128) NOT NULL,
+                        loai_doi_tuong VARCHAR(64),
+                        ma_doi_tuong VARCHAR(64),
+                        chi_tiet TEXT,
+                        ngay_tao VARCHAR(64) NOT NULL
+                    );
+                """);
+
+                // 9. Suppliers table (NHA_CUNG_CAP)
+                execDdl(st, """
+                    CREATE TABLE IF NOT EXISTS nha_cung_cap (
+                        ma VARCHAR(64) PRIMARY KEY,
+                        ma_ncc VARCHAR(64) NOT NULL,
+                        ten_ncc VARCHAR(255) NOT NULL,
+                        nguoi_lien_he VARCHAR(128),
+                        so_dien_thoai VARCHAR(32),
                         email VARCHAR(128),
-                        address TEXT,
-                        tax_code VARCHAR(64),
-                        bank_account VARCHAR(128),
-                        note TEXT,
-                        status VARCHAR(64) DEFAULT 'Đang hợp tác',
-                        created_at VARCHAR(64) NOT NULL
+                        dia_chi TEXT,
+                        ma_so_thue VARCHAR(64),
+                        tai_khoan_nh VARCHAR(128),
+                        ghi_chu TEXT,
+                        trang_thai VARCHAR(64) DEFAULT 'Đang hợp tác',
+                        ngay_tao VARCHAR(64) NOT NULL
                     );
                 """);
 
-                // 10. Import Receipts table
+                // 10. Import Receipts table (PHIEU_NHAP)
                 execDdl(st, """
-                    CREATE TABLE IF NOT EXISTS import_receipts (
-                        id VARCHAR(64) PRIMARY KEY,
-                        receipt_code VARCHAR(64) NOT NULL,
-                        supplier_id VARCHAR(64) NOT NULL,
-                        supplier_name VARCHAR(255) NOT NULL,
-                        items_json TEXT NOT NULL,
-                        total_quantity INT NOT NULL,
-                        total_amount BIGINT NOT NULL,
-                        paid_amount BIGINT DEFAULT 0,
-                        payment_status VARCHAR(64) DEFAULT 'Đã thanh toán',
-                        status VARCHAR(64) DEFAULT 'Hoàn tất',
-                        warehouse VARCHAR(255),
-                        note TEXT,
-                        created_at VARCHAR(64) NOT NULL
+                    CREATE TABLE IF NOT EXISTS phieu_nhap (
+                        ma VARCHAR(64) PRIMARY KEY,
+                        ma_phieu_nhap VARCHAR(64) NOT NULL,
+                        ma_nha_cung_cap VARCHAR(64) NOT NULL,
+                        ten_nha_cung_cap VARCHAR(255) NOT NULL,
+                        danh_sach_sp_json TEXT NOT NULL,
+                        tong_so_luong INT NOT NULL,
+                        tong_tien BIGINT NOT NULL,
+                        da_thanh_toan BIGINT DEFAULT 0,
+                        trang_thai_tt VARCHAR(64) DEFAULT 'Đã thanh toán',
+                        trang_thai VARCHAR(64) DEFAULT 'Hoàn tất',
+                        kho_nhap VARCHAR(255),
+                        ghi_chu TEXT,
+                        ngay_tao VARCHAR(64) NOT NULL
                     );
                 """);
 
-                // 11. Customer accounts & sessions
+                // 11. Customer accounts & sessions (KHACH_HANG & PHIEN_KHACH_HANG)
                 execDdl(st, """
-                    CREATE TABLE IF NOT EXISTS customers (
-                        id VARCHAR(64) PRIMARY KEY,
-                        full_name VARCHAR(128) NOT NULL,
-                        phone VARCHAR(32) NOT NULL UNIQUE,
+                    CREATE TABLE IF NOT EXISTS khach_hang (
+                        ma VARCHAR(64) PRIMARY KEY,
+                        ho_ten VARCHAR(128) NOT NULL,
+                        so_dien_thoai VARCHAR(32) NOT NULL UNIQUE,
                         email VARCHAR(128),
-                        password_hash VARCHAR(255) NOT NULL,
-                        address TEXT,
-                        created_at VARCHAR(64) NOT NULL,
-                        updated_at VARCHAR(64)
+                        mat_khau_bam VARCHAR(255) NOT NULL,
+                        dia_chi TEXT,
+                        ngay_tao VARCHAR(64) NOT NULL,
+                        ngay_cap_nhat VARCHAR(64)
                     );
                 """);
                 execDdl(st, """
-                    CREATE TABLE IF NOT EXISTS customer_sessions (
-                        token VARCHAR(128) PRIMARY KEY,
-                        customer_id VARCHAR(64) NOT NULL,
-                        expires_at BIGINT NOT NULL
+                    CREATE TABLE IF NOT EXISTS phien_khach_hang (
+                        ma_phien VARCHAR(128) PRIMARY KEY,
+                        ma_khach_hang VARCHAR(64) NOT NULL,
+                        het_han_luc BIGINT NOT NULL
                     );
                 """);
             }
@@ -349,14 +321,14 @@ public class DatabaseConfig {
         try {
             Connection c = getConnection();
             try (Statement st = c.createStatement();
-                 ResultSet rs = st.executeQuery("SELECT COUNT(*) FROM suppliers")) {
+                 ResultSet rs = st.executeQuery("SELECT COUNT(*) FROM nha_cung_cap")) {
                 if (rs.next() && rs.getInt(1) > 0) {
                     return;
                 }
             }
             String sql = """
-                INSERT INTO suppliers (
-                    id, code, name, contact_person, phone, email, address, tax_code, bank_account, note, status, created_at
+                INSERT INTO nha_cung_cap (
+                    ma, ma_ncc, ten_ncc, nguoi_lien_he, so_dien_thoai, email, dia_chi, ma_so_thue, tai_khoan_nh, ghi_chu, trang_thai, ngay_tao
                 ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """;
             Object[][] seeds = {
@@ -402,7 +374,7 @@ public class DatabaseConfig {
         try {
             Connection c = getConnection();
             try (Statement st = c.createStatement();
-                 ResultSet rs = st.executeQuery("SELECT COUNT(*) FROM products")) {
+                 ResultSet rs = st.executeQuery("SELECT COUNT(*) FROM san_pham")) {
                 if (rs.next() && rs.getInt(1) > 0) {
                     return; // Already seeded
                 }
@@ -434,7 +406,7 @@ public class DatabaseConfig {
             // Seed brands
             if (root.has("brands")) {
                 List<Map<String, Object>> brands = JsonUtils.fromJson(root.get("brands").toString(), List.class);
-                String sql = "INSERT INTO brands (id, name, subtitle, category_key, image, is_visible) VALUES (?, ?, ?, ?, ?, ?)";
+                String sql = "INSERT INTO thuong_hieu (ma, ten_thuong_hieu, mo_ta_ngan, ma_danh_muc, anh_dai_dien, hien_thi) VALUES (?, ?, ?, ?, ?, ?)";
                 try (PreparedStatement ps = c.prepareStatement(sql)) {
                     for (Map<String, Object> b : brands) {
                         ps.setString(1, (String) b.get("id"));
@@ -453,9 +425,9 @@ public class DatabaseConfig {
             if (root.has("products")) {
                 List<Map<String, Object>> products = JsonUtils.fromJson(root.get("products").toString(), List.class);
                 String sql = """
-                    INSERT INTO products (
-                        id, name, brand, category, price, original_price, status_note,
-                        image, storages_json, colors_json, description, specs_json, in_stock, is_visible, created_at
+                    INSERT INTO san_pham (
+                        ma, ten_san_pham, thuong_hieu, danh_muc, gia_ban, gia_goc, nhan_trang_thai,
+                        anh_dai_dien, dung_luong_json, mau_sac_json, mo_ta, thong_so_json, con_hang, hien_thi, ngay_tao
                     ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """;
                 try (PreparedStatement ps = c.prepareStatement(sql)) {
@@ -489,8 +461,8 @@ public class DatabaseConfig {
             if (root.has("articles")) {
                 List<Map<String, Object>> articles = JsonUtils.fromJson(root.get("articles").toString(), List.class);
                 String sql = """
-                    INSERT INTO articles (
-                        id, title, category, read_time, published_at, author, excerpt, content_json, image, is_visible
+                    INSERT INTO bai_viet (
+                        ma, tieu_de, danh_muc, thoi_gian_doc, ngay_dang, tac_gia, tom_tat, noi_dung_json, anh_dai_dien, hien_thi
                     ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """;
                 try (PreparedStatement ps = c.prepareStatement(sql)) {
@@ -512,7 +484,7 @@ public class DatabaseConfig {
             }
 
             // Seed default media folders
-            try (PreparedStatement ps = c.prepareStatement("INSERT INTO media_folders (id, name, parent_id, created_at) VALUES (?, ?, ?, ?)")) {
+            try (PreparedStatement ps = c.prepareStatement("INSERT INTO thu_muc (ma, ten_thu_muc, ma_thu_muc_cha, ngay_tao) VALUES (?, ?, ?, ?)")) {
                 ps.setString(1, "fld-banners"); ps.setString(2, "Banners"); ps.setString(3, null); ps.setString(4, java.time.Instant.now().toString()); ps.addBatch();
                 ps.setString(1, "fld-products"); ps.setString(2, "Sản phẩm"); ps.setString(3, null); ps.setString(4, java.time.Instant.now().toString()); ps.addBatch();
                 ps.setString(1, "fld-articles"); ps.setString(2, "Tạp chí"); ps.setString(3, null); ps.setString(4, java.time.Instant.now().toString()); ps.addBatch();
@@ -529,14 +501,14 @@ public class DatabaseConfig {
         try {
             Connection c = getConnection();
             try (Statement st = c.createStatement();
-                 ResultSet rs = st.executeQuery("SELECT COUNT(*) FROM customers")) {
+                 ResultSet rs = st.executeQuery("SELECT COUNT(*) FROM khach_hang")) {
                 if (rs.next() && rs.getInt(1) > 0) {
                     return;
                 }
             }
             String sql = """
-                INSERT INTO customers (
-                    id, full_name, phone, email, password_hash, address, created_at, updated_at
+                INSERT INTO khach_hang (
+                    ma, ho_ten, so_dien_thoai, email, mat_khau_bam, dia_chi, ngay_tao, ngay_cap_nhat
                 ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
             """;
             String now = java.time.Instant.now().toString();
@@ -557,12 +529,12 @@ public class DatabaseConfig {
     }
 
     private static void setSetting(Connection c, String key, String val) throws SQLException {
-        try (PreparedStatement up = c.prepareStatement("UPDATE site_settings SET value_json = ? WHERE key_name = ?")) {
+        try (PreparedStatement up = c.prepareStatement("UPDATE cau_hinh SET gia_tri_json = ? WHERE ten_khoa = ?")) {
             up.setString(1, val);
             up.setString(2, key);
             if (up.executeUpdate() > 0) return;
         }
-        try (PreparedStatement ins = c.prepareStatement("INSERT INTO site_settings (key_name, value_json) VALUES (?, ?)")) {
+        try (PreparedStatement ins = c.prepareStatement("INSERT INTO cau_hinh (ten_khoa, gia_tri_json) VALUES (?, ?)")) {
             ins.setString(1, key);
             ins.setString(2, val);
             ins.executeUpdate();

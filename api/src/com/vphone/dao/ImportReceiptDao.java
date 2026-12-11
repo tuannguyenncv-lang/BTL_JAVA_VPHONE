@@ -18,21 +18,21 @@ public class ImportReceiptDao {
 
     private Map<String, Object> mapRow(ResultSet rs) throws SQLException {
         Map<String, Object> r = new HashMap<>();
-        List<?> items = JsonUtils.fromJson(rs.getString("items_json"), List.class);
+        List<?> items = JsonUtils.fromJson(rs.getString("danh_sach_sp_json"), List.class);
 
-        r.put("id", rs.getString("id"));
-        r.put("receiptCode", rs.getString("receipt_code"));
-        r.put("supplierId", rs.getString("supplier_id"));
-        r.put("supplierName", rs.getString("supplier_name"));
+        r.put("id", rs.getString("ma"));
+        r.put("receiptCode", rs.getString("ma_phieu_nhap"));
+        r.put("supplierId", rs.getString("ma_nha_cung_cap"));
+        r.put("supplierName", rs.getString("ten_nha_cung_cap"));
         r.put("items", items != null ? items : Collections.emptyList());
-        r.put("totalQuantity", rs.getInt("total_quantity"));
-        r.put("totalAmount", rs.getLong("total_amount"));
-        r.put("paidAmount", rs.getLong("paid_amount"));
-        r.put("paymentStatus", rs.getString("payment_status") != null ? rs.getString("payment_status") : "Đã thanh toán");
-        r.put("status", rs.getString("status") != null ? rs.getString("status") : "Hoàn tất");
-        r.put("warehouse", rs.getString("warehouse") != null ? rs.getString("warehouse") : "Kho Tổng VPhone");
-        r.put("note", rs.getString("note") != null ? rs.getString("note") : "");
-        r.put("createdAt", rs.getString("created_at"));
+        r.put("totalQuantity", rs.getInt("tong_so_luong"));
+        r.put("totalAmount", rs.getLong("tong_tien"));
+        r.put("paidAmount", rs.getLong("da_thanh_toan"));
+        r.put("paymentStatus", rs.getString("trang_thai_tt") != null ? rs.getString("trang_thai_tt") : "Đã thanh toán");
+        r.put("status", rs.getString("trang_thai") != null ? rs.getString("trang_thai") : "Hoàn tất");
+        r.put("warehouse", rs.getString("kho_nhap") != null ? rs.getString("kho_nhap") : "Kho Tổng VPhone");
+        r.put("note", rs.getString("ghi_chu") != null ? rs.getString("ghi_chu") : "");
+        r.put("createdAt", rs.getString("ngay_tao"));
         return r;
     }
 
@@ -44,27 +44,27 @@ public class ImportReceiptDao {
             String sortDir
     ) throws SQLException {
         Connection c = DatabaseConfig.getConnection();
-        StringBuilder sql = new StringBuilder("SELECT * FROM import_receipts WHERE 1=1 ");
+        StringBuilder sql = new StringBuilder("SELECT * FROM phieu_nhap WHERE 1=1 ");
         List<Object> params = new ArrayList<>();
 
         if (supplierId != null && !supplierId.isBlank() && !"all".equalsIgnoreCase(supplierId)) {
-            sql.append("AND supplier_id = ? ");
+            sql.append("AND ma_nha_cung_cap = ? ");
             params.add(supplierId);
         }
         if (status != null && !status.isBlank() && !"all".equalsIgnoreCase(status)) {
-            sql.append("AND status = ? ");
+            sql.append("AND trang_thai = ? ");
             params.add(status);
         }
 
         Map<String, String> colMap = Map.of(
-            "receiptCode", "receipt_code",
-            "supplierName", "supplier_name",
-            "totalAmount", "total_amount",
-            "totalQuantity", "total_quantity",
-            "status", "status",
-            "createdAt", "created_at"
+            "receiptCode", "ma_phieu_nhap",
+            "supplierName", "ten_nha_cung_cap",
+            "totalAmount", "tong_tien",
+            "totalQuantity", "tong_so_luong",
+            "status", "trang_thai",
+            "createdAt", "ngay_tao"
         );
-        String col = colMap.getOrDefault(sortBy != null ? sortBy : "createdAt", "created_at");
+        String col = colMap.getOrDefault(sortBy != null ? sortBy : "createdAt", "ngay_tao");
         String dir = "asc".equalsIgnoreCase(sortDir) ? "ASC" : "DESC";
         sql.append("ORDER BY ").append(col).append(" ").append(dir);
 
@@ -78,10 +78,10 @@ public class ImportReceiptDao {
                     if (q != null && !q.trim().isEmpty()) {
                         String normQ = StringUtils.normalizeVn(q);
                         String target = StringUtils.normalizeVn(
-                            rs.getString("receipt_code") + " " +
-                            rs.getString("supplier_name") + " " +
-                            rs.getString("warehouse") + " " +
-                            rs.getString("items_json")
+                            rs.getString("ma_phieu_nhap") + " " +
+                            rs.getString("ten_nha_cung_cap") + " " +
+                            rs.getString("kho_nhap") + " " +
+                            rs.getString("danh_sach_sp_json")
                         );
                         if (!target.contains(normQ)) continue;
                     }
@@ -94,7 +94,7 @@ public class ImportReceiptDao {
 
     public Map<String, Object> findById(String id) throws SQLException {
         Connection c = DatabaseConfig.getConnection();
-        try (PreparedStatement ps = c.prepareStatement("SELECT * FROM import_receipts WHERE id = ?")) {
+        try (PreparedStatement ps = c.prepareStatement("SELECT * FROM phieu_nhap WHERE ma = ?")) {
             ps.setString(1, id);
             try (ResultSet rs = ps.executeQuery()) {
                 if (rs.next()) return mapRow(rs);
@@ -120,7 +120,7 @@ public class ImportReceiptDao {
         String createdAt = r.get("createdAt") != null ? (String) r.get("createdAt") : Instant.now().toString();
 
         try (PreparedStatement up = c.prepareStatement(
-            "UPDATE import_receipts SET supplier_id = ?, supplier_name = ?, items_json = ?, total_quantity = ?, total_amount = ?, paid_amount = ?, payment_status = ?, status = ?, warehouse = ?, note = ? WHERE id = ?"
+            "UPDATE phieu_nhap SET ma_nha_cung_cap = ?, ten_nha_cung_cap = ?, danh_sach_sp_json = ?, tong_so_luong = ?, tong_tien = ?, da_thanh_toan = ?, trang_thai_tt = ?, trang_thai = ?, kho_nhap = ?, ghi_chu = ? WHERE ma = ?"
         )) {
             up.setString(1, supId);
             up.setString(2, supName);
@@ -136,7 +136,7 @@ public class ImportReceiptDao {
             if (up.executeUpdate() > 0) return;
         }
         try (PreparedStatement ins = c.prepareStatement(
-            "INSERT INTO import_receipts (id, receipt_code, supplier_id, supplier_name, items_json, total_quantity, total_amount, paid_amount, payment_status, status, warehouse, note, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
+            "INSERT INTO phieu_nhap (ma, ma_phieu_nhap, ma_nha_cung_cap, ten_nha_cung_cap, danh_sach_sp_json, tong_so_luong, tong_tien, da_thanh_toan, trang_thai_tt, trang_thai, kho_nhap, ghi_chu, ngay_tao) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
         )) {
             ins.setString(1, id);
             ins.setString(2, code);
@@ -157,7 +157,7 @@ public class ImportReceiptDao {
 
     public void deleteReceipt(String id) throws SQLException {
         Connection c = DatabaseConfig.getConnection();
-        try (PreparedStatement ps = c.prepareStatement("DELETE FROM import_receipts WHERE id = ?")) {
+        try (PreparedStatement ps = c.prepareStatement("DELETE FROM phieu_nhap WHERE ma = ?")) {
             ps.setString(1, id);
             ps.executeUpdate();
         }
@@ -165,7 +165,7 @@ public class ImportReceiptDao {
 
     public int countReceipts() throws SQLException {
         Connection c = DatabaseConfig.getConnection();
-        try (PreparedStatement ps = c.prepareStatement("SELECT COUNT(*) FROM import_receipts");
+        try (PreparedStatement ps = c.prepareStatement("SELECT COUNT(*) FROM phieu_nhap");
              ResultSet rs = ps.executeQuery()) {
             return rs.next() ? rs.getInt(1) : 0;
         }
@@ -176,8 +176,8 @@ public class ImportReceiptDao {
         Map<String, Object> stats = new HashMap<>();
         String sql = """
             SELECT COUNT(*) AS cnt,
-                   COALESCE(SUM(CASE WHEN status = 'Hoàn tất' THEN total_amount ELSE 0 END), 0) AS total_cost
-            FROM import_receipts
+                   COALESCE(SUM(CASE WHEN trang_thai = 'Hoàn tất' THEN tong_tien ELSE 0 END), 0) AS total_cost
+            FROM phieu_nhap
         """;
         try (PreparedStatement ps = c.prepareStatement(sql);
              ResultSet rs = ps.executeQuery()) {

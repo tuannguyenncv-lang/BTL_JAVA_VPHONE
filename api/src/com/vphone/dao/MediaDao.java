@@ -21,13 +21,13 @@ public class MediaDao {
         Connection c = DatabaseConfig.getConnection();
         List<Map<String, Object>> allFolders = new ArrayList<>();
         try (Statement st = c.createStatement();
-             ResultSet rs = st.executeQuery("SELECT * FROM media_folders ORDER BY name ASC")) {
+             ResultSet rs = st.executeQuery("SELECT * FROM thu_muc ORDER BY ten_thu_muc ASC")) {
             while (rs.next()) {
                 Map<String, Object> f = new HashMap<>();
-                f.put("id", rs.getString("id"));
-                f.put("name", rs.getString("name"));
-                f.put("parentId", rs.getString("parent_id"));
-                f.put("createdAt", rs.getString("created_at"));
+                f.put("id", rs.getString("ma"));
+                f.put("name", rs.getString("ten_thu_muc"));
+                f.put("parentId", rs.getString("ma_thu_muc_cha"));
+                f.put("createdAt", rs.getString("ngay_tao"));
                 allFolders.add(f);
             }
         }
@@ -59,20 +59,20 @@ public class MediaDao {
                 if (StringUtils.normalizeVn((String) f.get("name")).contains(normQ)) folders.add(f);
             }
             try (Statement st = c.createStatement();
-                 ResultSet rs = st.executeQuery("SELECT * FROM media_files ORDER BY created_at DESC")) {
+                 ResultSet rs = st.executeQuery("SELECT * FROM tep_tin ORDER BY ngay_tao DESC")) {
                 while (rs.next()) {
-                    if (StringUtils.normalizeVn(rs.getString("name")).contains(normQ)) {
+                    if (StringUtils.normalizeVn(rs.getString("ten_tep")).contains(normQ)) {
                         Map<String, Object> fl = new HashMap<>();
-                        fl.put("id", rs.getString("id"));
-                        fl.put("folderId", rs.getString("folder_id"));
-                        fl.put("name", rs.getString("name"));
-                        fl.put("url", rs.getString("url"));
-                        fl.put("mimeType", rs.getString("mime_type"));
-                        fl.put("ext", rs.getString("ext"));
-                        fl.put("sizeBytes", rs.getLong("size_bytes"));
-                        fl.put("width", rs.getObject("width"));
-                        fl.put("height", rs.getObject("height"));
-                        fl.put("createdAt", rs.getString("created_at"));
+                        fl.put("id", rs.getString("ma"));
+                        fl.put("folderId", rs.getString("ma_thu_muc"));
+                        fl.put("name", rs.getString("ten_tep"));
+                        fl.put("url", rs.getString("duong_dan"));
+                        fl.put("mimeType", rs.getString("loai_mime"));
+                        fl.put("ext", rs.getString("duoi_tep"));
+                        fl.put("sizeBytes", rs.getLong("kich_thuoc"));
+                        fl.put("width", rs.getObject("chieu_rong"));
+                        fl.put("height", rs.getObject("chieu_cao"));
+                        fl.put("createdAt", rs.getString("ngay_tao"));
                         files.add(fl);
                     }
                 }
@@ -86,22 +86,22 @@ public class MediaDao {
                     if (folderId.equals(pId)) folders.add(f);
                 }
             }
-            String fSql = folderId == null ? "SELECT * FROM media_files WHERE folder_id IS NULL ORDER BY created_at DESC" : "SELECT * FROM media_files WHERE folder_id = ? ORDER BY created_at DESC";
+            String fSql = folderId == null ? "SELECT * FROM tep_tin WHERE ma_thu_muc IS NULL ORDER BY ngay_tao DESC" : "SELECT * FROM tep_tin WHERE ma_thu_muc = ? ORDER BY ngay_tao DESC";
             try (PreparedStatement ps = c.prepareStatement(fSql)) {
                 if (folderId != null) ps.setString(1, folderId);
                 try (ResultSet rs = ps.executeQuery()) {
                     while (rs.next()) {
                         Map<String, Object> fl = new HashMap<>();
-                        fl.put("id", rs.getString("id"));
-                        fl.put("folderId", rs.getString("folder_id"));
-                        fl.put("name", rs.getString("name"));
-                        fl.put("url", rs.getString("url"));
-                        fl.put("mimeType", rs.getString("mime_type"));
-                        fl.put("ext", rs.getString("ext"));
-                        fl.put("sizeBytes", rs.getLong("size_bytes"));
-                        fl.put("width", rs.getObject("width"));
-                        fl.put("height", rs.getObject("height"));
-                        fl.put("createdAt", rs.getString("created_at"));
+                        fl.put("id", rs.getString("ma"));
+                        fl.put("folderId", rs.getString("ma_thu_muc"));
+                        fl.put("name", rs.getString("ten_tep"));
+                        fl.put("url", rs.getString("duong_dan"));
+                        fl.put("mimeType", rs.getString("loai_mime"));
+                        fl.put("ext", rs.getString("duoi_tep"));
+                        fl.put("sizeBytes", rs.getLong("kich_thuoc"));
+                        fl.put("width", rs.getObject("chieu_rong"));
+                        fl.put("height", rs.getObject("chieu_cao"));
+                        fl.put("createdAt", rs.getString("ngay_tao"));
                         files.add(fl);
                     }
                 }
@@ -119,7 +119,7 @@ public class MediaDao {
 
     public void insertMediaFile(String id, String folderId, String name, String url, String mimeType, String ext, long sizeBytes) throws SQLException {
         Connection c = DatabaseConfig.getConnection();
-        String sql = "INSERT INTO media_files (id, folder_id, name, url, mime_type, ext, size_bytes, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)";
+        String sql = "INSERT INTO tep_tin (ma, ma_thu_muc, ten_tep, duong_dan, loai_mime, duoi_tep, kich_thuoc, ngay_tao) VALUES (?, ?, ?, ?, ?, ?, ?, ?)";
         try (PreparedStatement ps = c.prepareStatement(sql)) {
             ps.setString(1, id);
             ps.setString(2, folderId);
@@ -136,7 +136,7 @@ public class MediaDao {
     public void createMediaFolder(String name, String parentId) throws SQLException {
         Connection c = DatabaseConfig.getConnection();
         String id = "fld-" + System.currentTimeMillis();
-        String sql = "INSERT INTO media_folders (id, name, parent_id, created_at) VALUES (?, ?, ?, ?)";
+        String sql = "INSERT INTO thu_muc (ma, ten_thu_muc, ma_thu_muc_cha, ngay_tao) VALUES (?, ?, ?, ?)";
         try (PreparedStatement ps = c.prepareStatement(sql)) {
             ps.setString(1, id);
             ps.setString(2, name);
@@ -148,8 +148,10 @@ public class MediaDao {
 
     public void renameMedia(String type, String id, String name) throws SQLException {
         Connection c = DatabaseConfig.getConnection();
-        String table = "folder".equalsIgnoreCase(type) ? "media_folders" : "media_files";
-        String sql = "UPDATE " + table + " SET name = ? WHERE id = ?";
+        boolean isFolder = "folder".equalsIgnoreCase(type);
+        String table = isFolder ? "thu_muc" : "tep_tin";
+        String nameCol = isFolder ? "ten_thu_muc" : "ten_tep";
+        String sql = "UPDATE " + table + " SET " + nameCol + " = ? WHERE ma = ?";
         try (PreparedStatement ps = c.prepareStatement(sql)) {
             ps.setString(1, name);
             ps.setString(2, id);
@@ -164,13 +166,13 @@ public class MediaDao {
             String type = item.get("type");
             String id = item.get("id");
             if ("folder".equalsIgnoreCase(type)) {
-                try (PreparedStatement ps = c.prepareStatement("UPDATE media_folders SET parent_id = ? WHERE id = ?")) {
+                try (PreparedStatement ps = c.prepareStatement("UPDATE thu_muc SET ma_thu_muc_cha = ? WHERE ma = ?")) {
                     ps.setString(1, targetFolderId);
                     ps.setString(2, id);
                     ps.executeUpdate();
                 }
             } else {
-                try (PreparedStatement ps = c.prepareStatement("UPDATE media_files SET folder_id = ? WHERE id = ?")) {
+                try (PreparedStatement ps = c.prepareStatement("UPDATE tep_tin SET ma_thu_muc = ? WHERE ma = ?")) {
                     ps.setString(1, targetFolderId);
                     ps.setString(2, id);
                     ps.executeUpdate();
@@ -186,13 +188,13 @@ public class MediaDao {
             String type = item.get("type");
             String id = item.get("id");
             if ("folder".equalsIgnoreCase(type)) {
-                try (PreparedStatement ps = c.prepareStatement("DELETE FROM media_folders WHERE id = ?")) {
+                try (PreparedStatement ps = c.prepareStatement("DELETE FROM thu_muc WHERE ma = ?")) {
                     ps.setString(1, id);
                     ps.executeUpdate();
                 }
             } else {
                 String fileUrl = null;
-                try (PreparedStatement ps = c.prepareStatement("SELECT url FROM media_files WHERE id = ?")) {
+                try (PreparedStatement ps = c.prepareStatement("SELECT duong_dan FROM tep_tin WHERE ma = ?")) {
                     ps.setString(1, id);
                     try (ResultSet rs = ps.executeQuery()) {
                         if (rs.next()) fileUrl = rs.getString(1);
@@ -206,7 +208,7 @@ public class MediaDao {
                     File f = new File(uploadsDir, filename);
                     if (f.exists()) f.delete();
                 }
-                try (PreparedStatement ps = c.prepareStatement("DELETE FROM media_files WHERE id = ?")) {
+                try (PreparedStatement ps = c.prepareStatement("DELETE FROM tep_tin WHERE ma = ?")) {
                     ps.setString(1, id);
                     ps.executeUpdate();
                 }

@@ -17,35 +17,35 @@ public class OrderDao {
 
     private Map<String, Object> mapOrderRow(ResultSet rs) throws SQLException {
         Map<String, Object> o = new HashMap<>();
-        o.put("id", rs.getString("id"));
-        o.put("orderCode", rs.getString("order_code"));
-        o.put("customerId", rs.getString("customer_id"));
-        o.put("customerName", rs.getString("customer_name"));
-        o.put("customerPhone", rs.getString("customer_phone"));
-        o.put("customerAddress", rs.getString("customer_address"));
-        o.put("paymentMethod", rs.getString("payment_method"));
-        o.put("shippingMethod", rs.getString("shipping_method") != null ? rs.getString("shipping_method") : "Giao hỏa tốc 2H");
-        o.put("paymentStatus", rs.getString("payment_status") != null ? rs.getString("payment_status") : "UNPAID");
-        o.put("paymentRef", rs.getString("payment_ref"));
-        o.put("paidAt", rs.getString("paid_at"));
-        o.put("note", rs.getString("note"));
-        o.put("items", JsonUtils.fromJson(rs.getString("items_json"), List.class));
-        o.put("subtotal", rs.getLong("subtotal"));
-        o.put("shippingFee", rs.getLong("shipping_fee"));
-        o.put("totalAmount", rs.getLong("total_amount"));
-        o.put("status", rs.getString("status"));
-        o.put("createdAt", rs.getString("created_at"));
+        o.put("id", rs.getString("ma"));
+        o.put("orderCode", rs.getString("ma_don_hang"));
+        o.put("customerId", rs.getString("ma_khach_hang"));
+        o.put("customerName", rs.getString("ten_khach_hang"));
+        o.put("customerPhone", rs.getString("so_dien_thoai"));
+        o.put("customerAddress", rs.getString("dia_chi"));
+        o.put("paymentMethod", rs.getString("phuong_thuc_tt"));
+        o.put("shippingMethod", rs.getString("phuong_thuc_gh") != null ? rs.getString("phuong_thuc_gh") : "Giao hỏa tốc 2H");
+        o.put("paymentStatus", rs.getString("trang_thai_tt") != null ? rs.getString("trang_thai_tt") : "UNPAID");
+        o.put("paymentRef", rs.getString("ma_giao_dich"));
+        o.put("paidAt", rs.getString("ngay_thanh_toan"));
+        o.put("note", rs.getString("ghi_chu"));
+        o.put("items", JsonUtils.fromJson(rs.getString("danh_sach_sp_json"), List.class));
+        o.put("subtotal", rs.getLong("tam_tinh"));
+        o.put("shippingFee", rs.getLong("phi_van_chuyen"));
+        o.put("totalAmount", rs.getLong("tong_tien"));
+        o.put("status", rs.getString("trang_thai"));
+        o.put("createdAt", rs.getString("ngay_tao"));
         return o;
     }
 
     public List<Map<String, Object>> findOrders(String q, String status, String sortBy, String sortDir) throws SQLException {
-        String col = "totalAmount".equalsIgnoreCase(sortBy) ? "total_amount" : "created_at";
+        String col = "totalAmount".equalsIgnoreCase(sortBy) ? "tong_tien" : "ngay_tao";
         String dir = "asc".equalsIgnoreCase(sortDir) ? "ASC" : "DESC";
 
-        StringBuilder sql = new StringBuilder("SELECT * FROM orders WHERE 1=1 ");
+        StringBuilder sql = new StringBuilder("SELECT * FROM don_hang WHERE 1=1 ");
         List<Object> params = new ArrayList<>();
         if (status != null && !status.isEmpty() && !status.equals("all")) {
-            sql.append("AND status = ? ");
+            sql.append("AND trang_thai = ? ");
             params.add(status);
         }
         sql.append("ORDER BY ").append(col).append(" ").append(dir);
@@ -58,7 +58,7 @@ public class OrderDao {
                 while (rs.next()) {
                     if (q != null && !q.trim().isEmpty()) {
                         String normQ = StringUtils.normalizeVn(q);
-                        String normTarget = StringUtils.normalizeVn(rs.getString("order_code") + " " + rs.getString("customer_name") + " " + rs.getString("customer_phone"));
+                        String normTarget = StringUtils.normalizeVn(rs.getString("ma_don_hang") + " " + rs.getString("ten_khach_hang") + " " + rs.getString("so_dien_thoai"));
                         if (!normTarget.contains(normQ)) continue;
                     }
                     list.add(mapOrderRow(rs));
@@ -73,15 +73,15 @@ public class OrderDao {
         boolean hasPhone = !cleanPhone.isEmpty();
         String sql = hasPhone
             ? """
-                SELECT * FROM orders
-                WHERE customer_id = ?
-                   OR REPLACE(REPLACE(REPLACE(customer_phone, ' ', ''), '.', ''), '-', '') = ?
-                ORDER BY created_at DESC
+                SELECT * FROM don_hang
+                WHERE ma_khach_hang = ?
+                   OR REPLACE(REPLACE(REPLACE(so_dien_thoai, ' ', ''), '.', ''), '-', '') = ?
+                ORDER BY ngay_tao DESC
             """
             : """
-                SELECT * FROM orders
-                WHERE customer_id = ?
-                ORDER BY created_at DESC
+                SELECT * FROM don_hang
+                WHERE ma_khach_hang = ?
+                ORDER BY ngay_tao DESC
             """;
         List<Map<String, Object>> list = new ArrayList<>();
         Connection c = DatabaseConfig.getConnection();
@@ -102,7 +102,7 @@ public class OrderDao {
     public Map<String, Object> findById(String id) throws SQLException {
         if (id == null || id.isBlank()) return null;
         Connection c = DatabaseConfig.getConnection();
-        String sql = "SELECT * FROM orders WHERE id = ?" + DatabaseConfig.limitClause(1);
+        String sql = "SELECT * FROM don_hang WHERE ma = ?" + DatabaseConfig.limitClause(1);
         try (PreparedStatement ps = c.prepareStatement(sql)) {
             ps.setString(1, id.trim());
             try (ResultSet rs = ps.executeQuery()) {
@@ -118,7 +118,7 @@ public class OrderDao {
         if (orderCode == null || orderCode.isBlank()) return null;
         String cleanInput = orderCode.replaceAll("[^A-Za-z0-9]", "").toUpperCase();
         Connection c = DatabaseConfig.getConnection();
-        String sql = "SELECT * FROM orders WHERE UPPER(REPLACE(order_code, '-', '')) = ? OR UPPER(order_code) = ?" + DatabaseConfig.limitClause(1);
+        String sql = "SELECT * FROM don_hang WHERE UPPER(REPLACE(ma_don_hang, '-', '')) = ? OR UPPER(ma_don_hang) = ?" + DatabaseConfig.limitClause(1);
         try (PreparedStatement ps = c.prepareStatement(sql)) {
             ps.setString(1, cleanInput);
             ps.setString(2, orderCode.trim().toUpperCase());
@@ -153,7 +153,7 @@ public class OrderDao {
         String createdAt = o.containsKey("createdAt") && o.get("createdAt") != null ? (String) o.get("createdAt") : Instant.now().toString();
 
         try (PreparedStatement up = c.prepareStatement(
-            "UPDATE orders SET status = ?, customer_id = COALESCE(?, customer_id), customer_name = ?, customer_phone = ?, customer_address = ?, shipping_method = COALESCE(?, shipping_method), payment_status = COALESCE(?, payment_status), payment_ref = COALESCE(?, payment_ref), paid_at = COALESCE(?, paid_at), note = ? WHERE id = ?"
+            "UPDATE don_hang SET trang_thai = ?, ma_khach_hang = COALESCE(?, ma_khach_hang), ten_khach_hang = ?, so_dien_thoai = ?, dia_chi = ?, phuong_thuc_gh = COALESCE(?, phuong_thuc_gh), trang_thai_tt = COALESCE(?, trang_thai_tt), ma_giao_dich = COALESCE(?, ma_giao_dich), ngay_thanh_toan = COALESCE(?, ngay_thanh_toan), ghi_chu = ? WHERE ma = ?"
         )) {
             up.setString(1, status);
             up.setString(2, customerId);
@@ -169,7 +169,7 @@ public class OrderDao {
             if (up.executeUpdate() > 0) return;
         }
         try (PreparedStatement ins = c.prepareStatement(
-            "INSERT INTO orders (id, order_code, customer_id, customer_name, customer_phone, customer_address, payment_method, shipping_method, payment_status, payment_ref, paid_at, note, items_json, subtotal, shipping_fee, total_amount, status, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
+            "INSERT INTO don_hang (ma, ma_don_hang, ma_khach_hang, ten_khach_hang, so_dien_thoai, dia_chi, phuong_thuc_tt, phuong_thuc_gh, trang_thai_tt, ma_giao_dich, ngay_thanh_toan, ghi_chu, danh_sach_sp_json, tam_tinh, phi_van_chuyen, tong_tien, trang_thai, ngay_tao) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
         )) {
             ins.setString(1, id);
             ins.setString(2, orderCode);
@@ -196,12 +196,12 @@ public class OrderDao {
     public boolean markOrderPaid(String orderId, String paymentRef, String paidAt) throws SQLException {
         Connection c = DatabaseConfig.getConnection();
         String sql = """
-            UPDATE orders
-            SET payment_status = 'PAID',
-                payment_ref = ?,
-                paid_at = ?,
-                status = CASE WHEN status = 'Chờ xác nhận' THEN 'Đã xác nhận' ELSE status END
-            WHERE id = ?
+            UPDATE don_hang
+            SET trang_thai_tt = 'PAID',
+                ma_giao_dich = ?,
+                ngay_thanh_toan = ?,
+                trang_thai = CASE WHEN trang_thai = 'Chờ xác nhận' THEN 'Đã xác nhận' ELSE trang_thai END
+            WHERE ma = ?
         """;
         try (PreparedStatement ps = c.prepareStatement(sql)) {
             ps.setString(1, paymentRef);
@@ -213,7 +213,7 @@ public class OrderDao {
 
     public void deleteOrder(String id) throws SQLException {
         Connection c = DatabaseConfig.getConnection();
-        String sql = "DELETE FROM orders WHERE id = ?";
+        String sql = "DELETE FROM don_hang WHERE ma = ?";
         try (PreparedStatement ps = c.prepareStatement(sql)) {
             ps.setString(1, id);
             ps.executeUpdate();
@@ -226,9 +226,9 @@ public class OrderDao {
         String sql = """
             SELECT
                 COUNT(*) AS orderCount,
-                COALESCE(SUM(CASE WHEN status = 'Hoàn tất' AND payment_status = 'PAID' THEN total_amount ELSE 0 END), 0) AS totalRevenue,
-                COALESCE(SUM(CASE WHEN status = 'Chờ xác nhận' THEN 1 ELSE 0 END), 0) AS pendingOrderCount
-            FROM orders
+                COALESCE(SUM(CASE WHEN trang_thai = 'Hoàn tất' AND trang_thai_tt = 'PAID' THEN tong_tien ELSE 0 END), 0) AS totalRevenue,
+                COALESCE(SUM(CASE WHEN trang_thai = 'Chờ xác nhận' THEN 1 ELSE 0 END), 0) AS pendingOrderCount
+            FROM don_hang
         """;
         try (PreparedStatement ps = c.prepareStatement(sql);
              ResultSet rs = ps.executeQuery()) {

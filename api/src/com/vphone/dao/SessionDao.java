@@ -10,12 +10,12 @@ public class SessionDao {
 
     public void saveSession(String token, String username, long expiresAt) throws SQLException {
         Connection c = DatabaseConfig.getConnection();
-        try (PreparedStatement up = c.prepareStatement("UPDATE user_sessions SET expires_at = ? WHERE token = ?")) {
+        try (PreparedStatement up = c.prepareStatement("UPDATE phien_quan_tri SET het_han_luc = ? WHERE ma_phien = ?")) {
             up.setLong(1, expiresAt);
             up.setString(2, token);
             if (up.executeUpdate() > 0) return;
         }
-        try (PreparedStatement ins = c.prepareStatement("INSERT INTO user_sessions (token, username, expires_at) VALUES (?, ?, ?)")) {
+        try (PreparedStatement ins = c.prepareStatement("INSERT INTO phien_quan_tri (ma_phien, ten_dang_nhap, het_han_luc) VALUES (?, ?, ?)")) {
             ins.setString(1, token);
             ins.setString(2, username);
             ins.setLong(3, expiresAt);
@@ -26,14 +26,14 @@ public class SessionDao {
     public String getSessionUser(String token) throws SQLException {
         if (token == null) return null;
         Connection c = DatabaseConfig.getConnection();
-        String sql = "SELECT username, expires_at FROM user_sessions WHERE token = ?";
+        String sql = "SELECT ten_dang_nhap, het_han_luc FROM phien_quan_tri WHERE ma_phien = ?";
         try (PreparedStatement ps = c.prepareStatement(sql)) {
             ps.setString(1, token);
             try (ResultSet rs = ps.executeQuery()) {
                 if (rs.next()) {
-                    long exp = rs.getLong("expires_at");
+                    long exp = rs.getLong("het_han_luc");
                     if (System.currentTimeMillis() < exp) {
-                        return rs.getString("username");
+                        return rs.getString("ten_dang_nhap");
                     }
                 }
             }
@@ -44,7 +44,7 @@ public class SessionDao {
     public void deleteSession(String token) throws SQLException {
         if (token == null) return;
         Connection c = DatabaseConfig.getConnection();
-        String sql = "DELETE FROM user_sessions WHERE token = ?";
+        String sql = "DELETE FROM phien_quan_tri WHERE ma_phien = ?";
         try (PreparedStatement ps = c.prepareStatement(sql)) {
             ps.setString(1, token);
             ps.executeUpdate();
