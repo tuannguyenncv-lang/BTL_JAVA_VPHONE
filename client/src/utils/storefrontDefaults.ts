@@ -19,7 +19,7 @@ export const DEFAULT_NAV_ITEMS: StorefrontNavItem[] = [
 export const DEFAULT_HEADER_CONFIG: HeaderConfig = {
   logoAccent: 'V',
   logoRest: 'PHONE',
-  logoImage: '',
+  logoImage: '/logo-vphone.svg',
   cartButtonLabel: 'Giỏ hàng',
   showAdminLink: false,
   adminLinkLabel: 'Quản trị',
