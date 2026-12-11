@@ -19,6 +19,11 @@ public class CustomerDao {
         c.put("phone", rs.getString("so_dien_thoai"));
         c.put("email", rs.getString("email"));
         c.put("address", rs.getString("dia_chi"));
+        String role = null;
+        try {
+            role = rs.getString("vai_tro");
+        } catch (SQLException ignored) {}
+        c.put("role", role != null && !role.isBlank() ? role.trim().toUpperCase() : "KHACH_HANG");
         c.put("createdAt", rs.getString("ngay_tao"));
         c.put("updatedAt", rs.getString("ngay_cap_nhat"));
         if (includePasswordHash) {
@@ -106,11 +111,16 @@ public class CustomerDao {
     }
 
     public Map<String, Object> insert(String id, String fullName, String phone, String email, String passwordHash, String address) throws SQLException {
+        return insert(id, fullName, phone, email, passwordHash, address, "KHACH_HANG");
+    }
+
+    public Map<String, Object> insert(String id, String fullName, String phone, String email, String passwordHash, String address, String role) throws SQLException {
         String now = Instant.now().toString();
+        String safeRole = "QUAN_TRI".equalsIgnoreCase(role) ? "QUAN_TRI" : "KHACH_HANG";
         Connection c = DatabaseConfig.getConnection();
         String sql = """
-            INSERT INTO khach_hang (ma, ho_ten, so_dien_thoai, email, mat_khau_bam, dia_chi, ngay_tao, ngay_cap_nhat)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+            INSERT INTO khach_hang (ma, ho_ten, so_dien_thoai, email, mat_khau_bam, dia_chi, vai_tro, ngay_tao, ngay_cap_nhat)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
         """;
         try (PreparedStatement ps = c.prepareStatement(sql)) {
             ps.setString(1, id);
@@ -119,8 +129,9 @@ public class CustomerDao {
             ps.setString(4, email);
             ps.setString(5, passwordHash);
             ps.setString(6, address);
-            ps.setString(7, now);
+            ps.setString(7, safeRole);
             ps.setString(8, now);
+            ps.setString(9, now);
             ps.executeUpdate();
         }
         return findById(id);
@@ -174,13 +185,14 @@ public class CustomerDao {
         return list;
     }
 
-    public Map<String, Object> updateByAdmin(String id, String fullName, String phone, String email, String address, String passwordHash) throws SQLException {
+    public Map<String, Object> updateByAdmin(String id, String fullName, String phone, String email, String address, String passwordHash, String role) throws SQLException {
         String now = Instant.now().toString();
+        String safeRole = "QUAN_TRI".equalsIgnoreCase(role) ? "QUAN_TRI" : "KHACH_HANG";
         Connection c = DatabaseConfig.getConnection();
         if (passwordHash != null && !passwordHash.isBlank()) {
             String sql = """
                 UPDATE khach_hang
-                SET ho_ten = ?, so_dien_thoai = ?, email = ?, dia_chi = ?, mat_khau_bam = ?, ngay_cap_nhat = ?
+                SET ho_ten = ?, so_dien_thoai = ?, email = ?, dia_chi = ?, mat_khau_bam = ?, vai_tro = ?, ngay_cap_nhat = ?
                 WHERE ma = ?
             """;
             try (PreparedStatement ps = c.prepareStatement(sql)) {
@@ -189,12 +201,27 @@ public class CustomerDao {
                 ps.setString(3, email);
                 ps.setString(4, address);
                 ps.setString(5, passwordHash);
+                ps.setString(6, safeRole);
+                ps.setString(7, now);
+                ps.setString(8, id);
+                ps.executeUpdate();
+            }
+        } else {
+            String sql = """
+                UPDATE khach_hang
+                SET ho_ten = ?, so_dien_thoai = ?, email = ?, dia_chi = ?, vai_tro = ?, ngay_cap_nhat = ?
+                WHERE ma = ?
+            """;
+            try (PreparedStatement ps = c.prepareStatement(sql)) {
+                ps.setString(1, fullName);
+                ps.setString(2, phone);
+                ps.setString(3, email);
+                ps.setString(4, address);
+                ps.setString(5, safeRole);
                 ps.setString(6, now);
                 ps.setString(7, id);
                 ps.executeUpdate();
             }
-        } else {
-            updateProfile(id, fullName, phone, email, address);
         }
         return findById(id);
     }

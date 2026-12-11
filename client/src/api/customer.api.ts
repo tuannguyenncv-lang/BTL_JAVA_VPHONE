@@ -60,7 +60,10 @@ export async function apiCustomerGetOrders(): Promise<{
   return request<Order[]>('/api/customer/orders');
 }
 
+export type UserRole = 'QUAN_TRI' | 'KHACH_HANG';
+
 export interface AdminCustomerDto extends CustomerProfile {
+  role?: UserRole;
   orderCount?: number;
 }
 
@@ -80,6 +83,7 @@ export async function apiAdminCreateCustomer(payload: {
   email?: string;
   address?: string;
   password: string;
+  role?: UserRole;
 }): Promise<{ success: boolean; data?: AdminCustomerDto; error?: string }> {
   return request<AdminCustomerDto>('/api/admin/customers', {
     method: 'POST',
@@ -95,6 +99,7 @@ export async function apiAdminUpdateCustomer(
     email?: string;
     address?: string;
     password?: string;
+    role?: UserRole;
   },
 ): Promise<{ success: boolean; data?: AdminCustomerDto; error?: string }> {
   return request<AdminCustomerDto>(`/api/admin/customers/${encodeURIComponent(id)}`, {

@@ -235,7 +235,41 @@ public class CustomerService {
     }
 
     public AuthResult createByAdmin(Map<String, Object> body) throws SQLException {
-        return register(body);
+        if (body == null) return AuthResult.fail(400, "Dữ liệu tạo tài khoản không hợp lệ.");
+        String fullName = str(body.get("fullName")).trim();
+        String phone = str(body.get("phone")).replaceAll("[^0-9]", "");
+        String email = str(body.get("email")).trim();
+        String password = str(body.get("password"));
+        String address = str(body.get("address")).trim();
+        String role = "QUAN_TRI".equalsIgnoreCase(str(body.get("role")).trim()) ? "QUAN_TRI" : "KHACH_HANG";
+
+        if (fullName.length() < 2) {
+            return AuthResult.fail(400, "Vui lòng nhập họ và tên (tối thiểu 2 ký tự).");
+        }
+        if (phone.length() < 9 || phone.length() > 12) {
+            return AuthResult.fail(400, "Số điện thoại hợp lệ cần 9–12 chữ số.");
+        }
+        if (password.length() < 6) {
+            return AuthResult.fail(400, "Mật khẩu cần tối thiểu 6 ký tự.");
+        }
+        if (customerDao.existsPhone(phone, null)) {
+            return AuthResult.fail(409, "Số điện thoại này đã được đăng ký tài khoản.");
+        }
+        if (!email.isEmpty() && customerDao.existsEmail(email, null)) {
+            return AuthResult.fail(409, "Email này đã được đăng ký tài khoản.");
+        }
+
+        String id = "cust-" + System.currentTimeMillis();
+        Map<String, Object> created = customerDao.insert(
+            id,
+            fullName,
+            phone,
+            email.isEmpty() ? null : email,
+            hashPassword(password),
+            address.isEmpty() ? null : address,
+            role
+        );
+        return AuthResult.ok(null, created);
     }
 
     public AuthResult updateByAdmin(String id, Map<String, Object> body) throws SQLException {
@@ -248,6 +282,8 @@ public class CustomerService {
         String email = str(body.get("email")).trim();
         String address = str(body.get("address")).trim();
         String newPassword = str(body.get("password"));
+        String rawRole = body.get("role") != null ? str(body.get("role")).trim() : str(existing.get("role"));
+        String nextRole = "QUAN_TRI".equalsIgnoreCase(rawRole) ? "QUAN_TRI" : "KHACH_HANG";
 
         if (fullName.isEmpty()) return AuthResult.fail(400, "Vui lòng nhập họ tên.");
         if (phone.length() < 9 || phone.length() > 12) {
@@ -271,7 +307,8 @@ public class CustomerService {
             phone,
             email.isEmpty() ? null : email,
             address.isEmpty() ? null : address,
-            nextHash
+            nextHash,
+            nextRole
         );
         return AuthResult.ok(null, updated);
     }

@@ -1,15 +1,18 @@
 package com.vphone.service;
 
+import com.vphone.dao.CustomerDao;
 import com.vphone.dao.SessionDao;
 import com.vphone.dto.LoginRequest;
 import com.vphone.dto.UserDto;
 import java.security.SecureRandom;
 import java.sql.SQLException;
 import java.util.HexFormat;
+import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
 public class AuthService {
     private final SessionDao sessionDao = new SessionDao();
+    private final CustomerDao customerDao = new CustomerDao();
     private final ConcurrentHashMap<String, int[]> rateLimits = new ConcurrentHashMap<>();
 
     public static class LoginResult {
@@ -47,13 +50,24 @@ public class AuthService {
         String envUser = System.getenv().getOrDefault("ADMIN_USER", "admin");
         String envPass = System.getenv().getOrDefault("ADMIN_PASS", "admin123456");
 
-        boolean matched = (envUser.equalsIgnoreCase(u) && (envPass.equals(p) || "admin123".equals(p)))
-                       || ("admin".equalsIgnoreCase(u) && ("admin123".equals(p) || "admin123456".equals(p) || "123456".equals(p)))
-                       || ("admin@vphone.vn".equalsIgnoreCase(u) && ("admin123".equals(p) || "admin123456".equals(p)))
-                       || ("khach@vphone.vn".equalsIgnoreCase(u) && "123456".equals(p));
+        boolean builtInAdmin = (envUser.equalsIgnoreCase(u) && (envPass.equals(p) || "admin123".equals(p)))
+                            || ("admin".equalsIgnoreCase(u) && ("admin123".equals(p) || "admin123456".equals(p) || "123456".equals(p)))
+                            || ("admin@vphone.vn".equalsIgnoreCase(u) && ("admin123".equals(p) || "admin123456".equals(p)));
 
-        if (!matched) {
-            return LoginResult.fail(401, "Tài khoản hoặc mật khẩu không chính xác.");
+        String sessionUsername = u;
+        String userRole = "super_admin";
+
+        if (!builtInAdmin) {
+            Map<String, Object> account = customerDao.findByIdentifierWithHash(u);
+            if (account == null || !CustomerService.verifyPassword(p, String.valueOf(account.get("passwordHash")))) {
+                return LoginResult.fail(401, "Tài khoản hoặc mật khẩu không chính xác.");
+            }
+            String acctRole = account.get("role") != null ? String.valueOf(account.get("role")) : "KHACH_HANG";
+            if (!"QUAN_TRI".equalsIgnoreCase(acctRole)) {
+                return LoginResult.fail(403, "Tài khoản khách hàng không có quyền truy cập trang quản trị.");
+            }
+            sessionUsername = account.get("fullName") != null ? String.valueOf(account.get("fullName")) : u;
+            userRole = "admin";
         }
 
         // Reset rate limit on success
@@ -65,8 +79,8 @@ public class AuthService {
         String token = HexFormat.of().formatHex(bytes) + System.currentTimeMillis();
         long expiresAt = System.currentTimeMillis() + (8 * 3600 * 1000L); // 8 hours
 
-        sessionDao.saveSession(token, req.getUsername().trim(), expiresAt);
-        UserDto user = new UserDto(req.getUsername().trim(), "super_admin");
+        sessionDao.saveSession(token, sessionUsername, expiresAt);
+        UserDto user = new UserDto(sessionUsername, userRole);
         return LoginResult.ok(token, user);
     }
 

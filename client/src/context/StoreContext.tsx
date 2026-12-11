@@ -300,9 +300,10 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         orders: [savedOrder, ...prev.orders],
       }));
       setCart([]);
+      refreshStorefront().catch(() => {});
       return savedOrder;
     },
-    [cart, cmsState.orders.length],
+    [cart, cmsState.orders.length, refreshStorefront],
   );
 
   const bookAppointment = useCallback(

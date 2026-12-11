@@ -60,7 +60,7 @@ export function CartDrawer() {
   const { customer, isAuthModalOpen, openAuthModal, openAccountModal, refreshCustomer } = useCustomerAuth();
   const pendingCheckoutRef = useRef(false);
 
-  const [step, setStep] = useState<'cart' | 'checkout' | 'payment' | 'success'>('cart');
+  const [step, setStep] = useState<'cart' | 'checkout' | 'review' | 'payment' | 'success'>('cart');
   const [customerName, setCustomerName] = useState('');
   const [customerPhone, setCustomerPhone] = useState('');
   const [shippingMethod, setShippingMethod] = useState<'Giao hỏa tốc 2H' | 'Nhận tại showroom'>('Giao hỏa tốc 2H');
@@ -164,7 +164,7 @@ export function CartDrawer() {
     const timer = window.setInterval(async () => {
       try {
         const res = await apiGetOrderStatus(confirmedOrder.orderCode);
-        if (res.success && res.data) {
+        if (res.success && res.data && res.data.id === confirmedOrder.id) {
           if (res.data.paymentStatus === 'PAID') {
             setConfirmedOrder(res.data);
             setStep('success');
@@ -195,7 +195,7 @@ export function CartDrawer() {
     setIsCheckingPayment(true);
     try {
       const res = await apiGetOrderStatus(confirmedOrder.orderCode);
-      if (res.success && res.data) {
+      if (res.success && res.data && res.data.id === confirmedOrder.id) {
         setConfirmedOrder(res.data);
         if (res.data.paymentStatus === 'PAID') {
           setStep('success');
@@ -206,7 +206,7 @@ export function CartDrawer() {
     }
   };
 
-  const handleSubmitOrder = async (e: React.FormEvent) => {
+  const handleProceedToReview = (e: React.FormEvent) => {
     e.preventDefault();
     setSubmitError(null);
 
@@ -227,6 +227,17 @@ export function CartDrawer() {
       setErrors(validation.errors);
       return;
     }
+    setErrors({});
+    setStep('review');
+  };
+
+  const handleSubmitOrder = async () => {
+    setSubmitError(null);
+
+    const finalAddress =
+      shippingMethod === 'Nhận tại showroom'
+        ? `Nhận tại ${selectedShowroom || 'Showroom VPhone'}`
+        : customerAddress;
 
     setIsSubmitting(true);
     try {
@@ -294,6 +305,7 @@ export function CartDrawer() {
             <h2 className="text-sm font-bold tracking-[0.12em] uppercase text-[#1A1A18]">
               {step === 'cart' && `Giỏ hàng (${cartTotals.itemCount})`}
               {step === 'checkout' && 'Thông tin giao hàng'}
+              {step === 'review' && 'Kiểm tra thông tin đặt hàng'}
               {step === 'payment' && 'Thanh toán chuyển khoản'}
               {step === 'success' && 'Xác nhận đơn hàng'}
             </h2>
@@ -651,7 +663,7 @@ export function CartDrawer() {
           ) : step === 'checkout' && customer ? (
             <form
               id="vphone-checkout-form"
-              onSubmit={handleSubmitOrder}
+              onSubmit={handleProceedToReview}
               className="space-y-4"
             >
               <div className="p-3 bg-emerald-50/70 border border-emerald-200 rounded-sm flex items-center justify-between gap-2 text-xs">
@@ -911,11 +923,84 @@ export function CartDrawer() {
                 />
               </div>
             </form>
+          ) : step === 'review' && customer ? (
+            <div className="space-y-4">
+              {submitError && (
+                <div className="p-3 bg-red-50 border border-red-200 text-xs text-[#9E1B1E] rounded-sm">
+                  {submitError}
+                </div>
+              )}
+
+              <div className="bg-white border border-[#E5E2DC] p-4 rounded-sm space-y-2.5">
+                <div className="flex items-center justify-between pb-2 border-b border-[#E5E2DC]">
+                  <h3 className="text-xs font-bold uppercase tracking-wider text-[#1A1A18]">
+                    Thông tin người nhận & giao hàng
+                  </h3>
+                  <button
+                    type="button"
+                    onClick={() => setStep('checkout')}
+                    className="text-[11px] font-semibold text-[#9E1B1E] hover:underline cursor-pointer"
+                  >
+                    Chỉnh sửa
+                  </button>
+                </div>
+                <div className="text-xs space-y-1.5 text-[#666560]">
+                  <p>
+                    Người nhận: <strong className="text-[#1A1A18]">{customerName}</strong>
+                  </p>
+                  <p>
+                    Số điện thoại: <strong className="text-[#1A1A18] tabular-nums">{customerPhone}</strong>
+                  </p>
+                  <p>
+                    Nơi nhận hàng: <strong className="text-[#1A1A18]">{shippingMethod}</strong>
+                  </p>
+                  <p>
+                    Địa chỉ:{' '}
+                    <strong className="text-[#1A1A18]">
+                      {shippingMethod === 'Nhận tại showroom'
+                        ? `Nhận tại ${selectedShowroom || 'Showroom VPhone'}`
+                        : customerAddress}
+                    </strong>
+                  </p>
+                  <p>
+                    Thanh toán: <strong className="text-[#1A1A18]">{paymentMethod}</strong>
+                  </p>
+                  {note.trim() && (
+                    <p>
+                      Ghi chú: <strong className="text-[#1A1A18]">{note.trim()}</strong>
+                    </p>
+                  )}
+                </div>
+              </div>
+
+              <div className="bg-white border border-[#E5E2DC] p-4 rounded-sm space-y-2.5">
+                <h3 className="text-xs font-bold uppercase tracking-wider text-[#1A1A18] pb-2 border-b border-[#E5E2DC]">
+                  Sản phẩm đặt mua ({cartTotals.itemCount})
+                </h3>
+                <div className="space-y-2">
+                  {cart.map((item) => (
+                    <div key={item.key} className="flex items-start justify-between gap-2 text-xs">
+                      <div className="min-w-0">
+                        <p className="font-semibold text-[#1A1A18] truncate">
+                          {item.quantity}× {item.name}
+                        </p>
+                        <p className="text-[11px] text-[#666560]">
+                          {[item.storage, item.colorName].filter(Boolean).join(' · ') || 'Phiên bản tiêu chuẩn'}
+                        </p>
+                      </div>
+                      <span className="font-semibold text-[#1A1A18] tabular-nums shrink-0">
+                        {formatVND(item.unitPrice * item.quantity)}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
           ) : null}
         </div>
 
         {/* Drawer Footer */}
-        {cart.length > 0 && (step === 'cart' || step === 'checkout') && (
+        {cart.length > 0 && (step === 'cart' || step === 'checkout' || step === 'review') && (
           <div className="p-6 bg-white border-t border-[#E5E2DC] space-y-4">
             <div className="space-y-1.5 text-xs">
               <div className="flex justify-between text-[#666560]">
@@ -959,7 +1044,7 @@ export function CartDrawer() {
                   <span>{customer ? 'Tiến hành đặt hàng' : 'Đăng nhập để đặt hàng'}</span>
                 </button>
               </div>
-            ) : (
+            ) : step === 'checkout' ? (
               <div className="flex items-center gap-3">
                 <button
                   type="button"
@@ -975,12 +1060,31 @@ export function CartDrawer() {
                   disabled={isSubmitting}
                   className="flex-1 py-3.5 text-xs font-semibold uppercase tracking-[0.14em] bg-[#9E1B1E] hover:bg-[#7A1215] text-white rounded-sm cursor-pointer transition-colors disabled:opacity-50 flex items-center justify-center gap-2"
                 >
+                  <span>Kiểm tra đơn hàng</span>
+                </button>
+              </div>
+            ) : (
+              <div className="flex items-center gap-3">
+                <button
+                  type="button"
+                  disabled={isSubmitting}
+                  onClick={() => setStep('checkout')}
+                  className="px-4 py-3.5 text-xs font-semibold uppercase tracking-wider border border-[#E5E2DC] bg-white text-[#1A1A18] hover:border-[#1A1A18] rounded-sm cursor-pointer"
+                >
+                  Chỉnh sửa
+                </button>
+                <button
+                  type="button"
+                  onClick={handleSubmitOrder}
+                  disabled={isSubmitting}
+                  className="flex-1 py-3.5 text-xs font-semibold uppercase tracking-[0.14em] bg-[#9E1B1E] hover:bg-[#7A1215] text-white rounded-sm cursor-pointer transition-colors disabled:opacity-50 flex items-center justify-center gap-2"
+                >
                   {isSubmitting && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
                   <span>
                     {isSubmitting
                       ? 'Đang xử lý...'
                       : paymentMethod === 'Chuyển khoản'
-                      ? 'Tạo đơn & Lấy mã QR'
+                      ? 'Xác nhận & Lấy mã QR'
                       : 'Xác nhận đặt hàng'}
                   </span>
                 </button>

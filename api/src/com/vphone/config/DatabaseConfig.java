@@ -294,10 +294,12 @@ public class DatabaseConfig {
                         email VARCHAR(128),
                         mat_khau_bam VARCHAR(255) NOT NULL,
                         dia_chi TEXT,
+                        vai_tro VARCHAR(32) DEFAULT 'KHACH_HANG',
                         ngay_tao VARCHAR(64) NOT NULL,
                         ngay_cap_nhat VARCHAR(64)
                     );
                 """);
+                try { execDdl(st, "ALTER TABLE khach_hang ADD COLUMN vai_tro VARCHAR(32) DEFAULT 'KHACH_HANG'"); } catch (SQLException ignored) {}
                 execDdl(st, """
                     CREATE TABLE IF NOT EXISTS phien_khach_hang (
                         ma_phien VARCHAR(128) PRIMARY KEY,
