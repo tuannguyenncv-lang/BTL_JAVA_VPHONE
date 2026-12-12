@@ -1,16 +1,18 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Pencil, Plus, Search, Trash2, Users, X } from 'lucide-react';
+import { Pencil, Plus, Search, ShieldCheck, Trash2, Users, X } from 'lucide-react';
 import {
   apiAdminCreateCustomer,
   apiAdminDeleteCustomer,
   apiAdminGetCustomers,
   apiAdminUpdateCustomer,
   type AdminCustomerDto,
+  type UserRole,
 } from '../../api';
 
 export function AdminCustomers() {
   const [customers, setCustomers] = useState<AdminCustomerDto[]>([]);
   const [search, setSearch] = useState('');
+  const [roleFilter, setRoleFilter] = useState<'all' | UserRole>('all');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [modalOpen, setModalOpen] = useState(false);
@@ -23,6 +25,7 @@ export function AdminCustomers() {
   const [email, setEmail] = useState('');
   const [address, setAddress] = useState('');
   const [password, setPassword] = useState('');
+  const [role, setRole] = useState<UserRole>('KHACH_HANG');
 
   const loadData = useCallback(async (q = search) => {
     setLoading(true);
@@ -47,6 +50,7 @@ export function AdminCustomers() {
     setEmail('');
     setAddress('');
     setPassword('');
+    setRole('KHACH_HANG');
     setFormError(null);
     setModalOpen(true);
   };
@@ -58,6 +62,7 @@ export function AdminCustomers() {
     setEmail(c.email || '');
     setAddress(c.address || '');
     setPassword('');
+    setRole(c.role === 'QUAN_TRI' ? 'QUAN_TRI' : 'KHACH_HANG');
     setFormError(null);
     setModalOpen(true);
   };
@@ -73,8 +78,9 @@ export function AdminCustomers() {
           email,
           address,
           password: password || undefined,
+          role,
         })
-      : await apiAdminCreateCustomer({ fullName, phone, email, address, password });
+      : await apiAdminCreateCustomer({ fullName, phone, email, address, password, role });
     setSaving(false);
 
     if (!res.success) {
@@ -94,6 +100,30 @@ export function AdminCustomers() {
     }
     void loadData();
   };
+
+  const handleQuickRoleChange = async (c: AdminCustomerDto, nextRole: UserRole) => {
+    if ((c.role || 'KHACH_HANG') === nextRole) return;
+    setError(null);
+    const res = await apiAdminUpdateCustomer(c.id, {
+      fullName: c.fullName,
+      phone: c.phone,
+      email: c.email || '',
+      address: c.address || '',
+      role: nextRole,
+    });
+    if (!res.success) {
+      setError(res.error || 'Không thể cập nhật phân quyền.');
+      return;
+    }
+    void loadData();
+  };
+
+  const adminCount = customers.filter((c) => c.role === 'QUAN_TRI').length;
+  const customerCount = customers.filter((c) => (c.role || 'KHACH_HANG') === 'KHACH_HANG').length;
+  const visibleAccounts = customers.filter((c) => {
+    if (roleFilter === 'all') return true;
+    return (c.role || 'KHACH_HANG') === roleFilter;
+  });
 
   return (
     <div className="space-y-6">
@@ -116,6 +146,45 @@ export function AdminCustomers() {
           <Plus className="w-4 h-4" />
           <span>Thêm người dùng</span>
         </button>
+      </div>
+
+      {/* Built-in Super Admin Info + Role Tabs */}
+      <div className="bg-white border border-[#E5E2DC] rounded-sm p-4 flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-2.5 text-xs">
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-[#9E1B1E] text-white font-semibold rounded-sm">
+            <ShieldCheck className="w-3.5 h-3.5" />
+            Quản trị hệ thống mặc định
+          </span>
+          <span className="text-[#1A1A18] font-semibold">admin / admin@vphone.vn</span>
+          <span className="text-[#666560]">(Toàn quyền quản trị, tài khoản Khách hàng bị chặn đăng nhập /admin)</span>
+        </div>
+        <div className="flex flex-wrap items-center gap-1.5">
+          {[
+            { key: 'all' as const, label: 'Tất cả', count: customers.length },
+            { key: 'QUAN_TRI' as const, label: 'Quản trị viên', count: adminCount },
+            { key: 'KHACH_HANG' as const, label: 'Khách hàng', count: customerCount },
+          ].map((tab) => (
+            <button
+              key={tab.key}
+              type="button"
+              onClick={() => setRoleFilter(tab.key)}
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-sm border cursor-pointer transition-colors ${
+                roleFilter === tab.key
+                  ? 'bg-[#9E1B1E] text-white border-[#9E1B1E]'
+                  : 'bg-[#F9F8F6] text-[#1A1A18] border-[#E5E2DC] hover:bg-[#F2EFE9]'
+              }`}
+            >
+              <span>{tab.label}</span>
+              <span
+                className={`px-1.5 py-0.5 text-[10px] rounded-full tabular-nums ${
+                  roleFilter === tab.key ? 'bg-white/20 text-white' : 'bg-[#E5E2DC] text-[#666560]'
+                }`}
+              >
+                {tab.count}
+              </span>
+            </button>
+          ))}
+        </div>
       </div>
 
       {/* Filter */}
@@ -170,6 +239,7 @@ export function AdminCustomers() {
               <th className="py-3 px-4 font-semibold">Họ và tên</th>
               <th className="py-3 px-4 font-semibold">Số điện thoại</th>
               <th className="py-3 px-4 font-semibold">Email</th>
+              <th className="py-3 px-4 font-semibold">Vai trò / Phân quyền</th>
               <th className="py-3 px-4 font-semibold">Địa chỉ</th>
               <th className="py-3 px-4 font-semibold text-center">Đơn hàng</th>
               <th className="py-3 px-4 font-semibold text-right">Thao tác</th>
@@ -178,22 +248,39 @@ export function AdminCustomers() {
           <tbody className="divide-y divide-[#E5E2DC]">
             {loading ? (
               <tr>
-                <td colSpan={6} className="py-8 text-center text-[#666560]">
+                <td colSpan={7} className="py-8 text-center text-[#666560]">
                   Đang tải danh sách người dùng...
                 </td>
               </tr>
-            ) : customers.length === 0 ? (
+            ) : visibleAccounts.length === 0 ? (
               <tr>
-                <td colSpan={6} className="py-8 text-center text-[#666560]">
+                <td colSpan={7} className="py-8 text-center text-[#666560]">
                   Chưa có tài khoản người dùng nào phù hợp.
                 </td>
               </tr>
             ) : (
-              customers.map((c) => (
+              visibleAccounts.map((c) => {
+                const currentRole: UserRole = c.role === 'QUAN_TRI' ? 'QUAN_TRI' : 'KHACH_HANG';
+                return (
                 <tr key={c.id} className="hover:bg-[#F9F8F6]/70">
                   <td className="py-3 px-4 font-semibold text-[#1A1A18]">{c.fullName}</td>
                   <td className="py-3 px-4 text-[#1A1A18] font-mono">{c.phone}</td>
                   <td className="py-3 px-4 text-[#666560]">{c.email || '—'}</td>
+                  <td className="py-3 px-4">
+                    <select
+                      value={currentRole}
+                      onChange={(e) => void handleQuickRoleChange(c, e.target.value as UserRole)}
+                      aria-label={`Phân quyền cho ${c.fullName}`}
+                      className={`px-2.5 py-1 text-[11px] font-semibold border rounded-sm cursor-pointer focus:outline-none ${
+                        currentRole === 'QUAN_TRI'
+                          ? 'bg-red-50 text-[#9E1B1E] border-[#9E1B1E]/40'
+                          : 'bg-[#F9F8F6] text-[#1A1A18] border-[#E5E2DC]'
+                      }`}
+                    >
+                      <option value="KHACH_HANG">Khách hàng</option>
+                      <option value="QUAN_TRI">Quản trị viên (Admin)</option>
+                    </select>
+                  </td>
                   <td className="py-3 px-4 text-[#666560] max-w-[220px] truncate">{c.address || '—'}</td>
                   <td className="py-3 px-4 text-center font-semibold text-[#9E1B1E]">
                     {c.orderCount ?? 0}
@@ -217,7 +304,8 @@ export function AdminCustomers() {
                     </button>
                   </td>
                 </tr>
-              ))
+                );
+              })
             )}
           </tbody>
         </table>
@@ -294,13 +382,26 @@ export function AdminCustomers() {
                 </div>
               </div>
 
-              <div>
-                <label className="block font-semibold text-[#1A1A18] mb-1">Địa chỉ</label>
-                <input
-                  value={address}
-                  onChange={(e) => setAddress(e.target.value)}
-                  className="w-full px-3 py-2 border border-[#E5E2DC] rounded-sm bg-[#F9F8F6] focus:bg-white focus:border-[#9E1B1E] focus:outline-none"
-                />
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block font-semibold text-[#1A1A18] mb-1">Địa chỉ</label>
+                  <input
+                    value={address}
+                    onChange={(e) => setAddress(e.target.value)}
+                    className="w-full px-3 py-2 border border-[#E5E2DC] rounded-sm bg-[#F9F8F6] focus:bg-white focus:border-[#9E1B1E] focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="block font-semibold text-[#1A1A18] mb-1">Vai trò / Phân quyền *</label>
+                  <select
+                    value={role}
+                    onChange={(e) => setRole(e.target.value as UserRole)}
+                    className="w-full px-3 py-2 border border-[#E5E2DC] rounded-sm bg-[#F9F8F6] focus:bg-white focus:border-[#9E1B1E] focus:outline-none"
+                  >
+                    <option value="KHACH_HANG">Khách hàng (Chỉ mua hàng)</option>
+                    <option value="QUAN_TRI">Quản trị viên (Vào trang Admin)</option>
+                  </select>
+                </div>
               </div>
 
               <div className="pt-2 flex justify-end gap-2 border-t border-[#E5E2DC]">

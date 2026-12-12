@@ -1,5 +1,6 @@
 package com.vphone.service;
 
+import com.vphone.dao.OrderDao;
 import com.vphone.dao.ProductDao;
 import java.sql.SQLException;
 import java.util.List;
@@ -7,6 +8,7 @@ import java.util.Map;
 
 public class ProductService {
     private final ProductDao productDao = new ProductDao();
+    private final OrderDao orderDao = new OrderDao();
 
     public List<Map<String, Object>> getProducts(String q, String category, String status, String sortBy, String sortDir) throws SQLException {
         return productDao.findProducts(q, category, status, sortBy, sortDir);
@@ -32,7 +34,25 @@ public class ProductService {
     }
 
     public void deleteProduct(String id) throws SQLException {
-        productDao.deleteProduct(id);
+        if (id == null || id.isBlank()) {
+            throw new IllegalArgumentException("Mã sản phẩm không hợp lệ.");
+        }
+        String targetId = id.trim();
+        for (Map<String, Object> ord : orderDao.findOrders(null, null, null, null)) {
+            Object itemsObj = ord.get("items");
+            if (!(itemsObj instanceof List<?> items)) continue;
+            for (Object entry : items) {
+                if (!(entry instanceof Map<?, ?> item)) continue;
+                Object pid = item.get("productId");
+                if (pid != null && targetId.equals(pid.toString().trim())) {
+                    String orderCode = ord.get("orderCode") != null ? ord.get("orderCode").toString() : "";
+                    throw new IllegalStateException(
+                        "Không thể xóa sản phẩm đã có trong đơn hàng (#" + orderCode + "). Bạn có thể ẩn sản phẩm thay vì xóa."
+                    );
+                }
+            }
+        }
+        productDao.deleteProduct(targetId);
     }
 
     public int getProductCount() throws SQLException {

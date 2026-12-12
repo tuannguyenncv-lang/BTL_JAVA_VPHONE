@@ -81,6 +81,7 @@ export function AdminProducts() {
 
   // Delete confirm modal state
   const [deletingProduct, setDeletingProduct] = useState<Product | null>(null);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
   const [exportOpen, setExportOpen] = useState(false);
 
   const exportFields = useMemo<ExcelFieldDef<Product>[]>(
@@ -311,7 +312,12 @@ export function AdminProducts() {
 
   const handleDelete = async () => {
     if (!deletingProduct) return;
-    await apiDeleteProduct(deletingProduct.id);
+    setDeleteError(null);
+    const res = await apiDeleteProduct(deletingProduct.id);
+    if (!res.success) {
+      setDeleteError(res.error || 'Không thể xóa sản phẩm này.');
+      return;
+    }
     setDeletingProduct(null);
     await fetchProducts();
   };
@@ -1043,10 +1049,18 @@ export function AdminProducts() {
               Bạn có chắc chắn muốn xóa sản phẩm{' '}
               <strong className="text-[#1A1A18]">{deletingProduct.name}</strong> khỏi hệ thống? Thao tác này không thể hoàn tác.
             </p>
+            {deleteError && (
+              <p className="p-2.5 text-xs text-red-700 bg-red-50 border border-red-200 rounded-sm">
+                {deleteError}
+              </p>
+            )}
             <div className="flex justify-end gap-3 pt-2">
               <button
                 type="button"
-                onClick={() => setDeletingProduct(null)}
+                onClick={() => {
+                  setDeletingProduct(null);
+                  setDeleteError(null);
+                }}
                 className="px-4 py-2 text-xs font-semibold border border-[#E5E2DC] text-[#1A1A18] rounded-sm hover:bg-[#F2EFE9]"
               >
                 Hủy

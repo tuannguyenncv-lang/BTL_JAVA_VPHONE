@@ -118,7 +118,7 @@ public class OrderDao {
         if (orderCode == null || orderCode.isBlank()) return null;
         String cleanInput = orderCode.replaceAll("[^A-Za-z0-9]", "").toUpperCase();
         Connection c = DatabaseConfig.getConnection();
-        String sql = "SELECT * FROM don_hang WHERE UPPER(REPLACE(ma_don_hang, '-', '')) = ? OR UPPER(ma_don_hang) = ?" + DatabaseConfig.limitClause(1);
+        String sql = "SELECT * FROM don_hang WHERE UPPER(REPLACE(ma_don_hang, '-', '')) = ? OR UPPER(ma_don_hang) = ? ORDER BY ngay_tao DESC" + DatabaseConfig.limitClause(1);
         try (PreparedStatement ps = c.prepareStatement(sql)) {
             ps.setString(1, cleanInput);
             ps.setString(2, orderCode.trim().toUpperCase());

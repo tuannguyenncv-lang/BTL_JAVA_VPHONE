@@ -44,8 +44,14 @@ public class ProductController {
             HttpUtils.sendJson(ex, 200, Map.of("success", true, "data", saved));
         } else if ("DELETE".equalsIgnoreCase(method)) {
             String id = path.substring(path.lastIndexOf('/') + 1);
-            productService.deleteProduct(id);
-            HttpUtils.sendJson(ex, 200, Map.of("success", true));
+            try {
+                productService.deleteProduct(id);
+                HttpUtils.sendJson(ex, 200, Map.of("success", true));
+            } catch (IllegalStateException e) {
+                HttpUtils.sendJson(ex, 409, Map.of("success", false, "error", e.getMessage()));
+            } catch (IllegalArgumentException e) {
+                HttpUtils.sendJson(ex, 400, Map.of("success", false, "error", e.getMessage()));
+            }
         } else {
             HttpUtils.sendJson(ex, 405, Map.of("success", false, "error", "Method Not Allowed"));
         }

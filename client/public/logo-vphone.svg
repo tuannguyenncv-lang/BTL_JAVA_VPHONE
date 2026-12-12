@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 228 48" fill="none">
+  <defs>
+    <linearGradient id="vpl-bg" x1="4" y1="4" x2="44" y2="44" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#242421" />
+      <stop offset="100%" stop-color="#141412" />
+    </linearGradient>
+    <linearGradient id="vpl-red" x1="14" y1="16" x2="34" y2="34" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#C92A2D" />
+      <stop offset="100%" stop-color="#8A1417" />
+    </linearGradient>
+  </defs>
+
+  <!-- Emblem -->
+  <rect x="4" y="4" width="40" height="40" rx="9" fill="url(#vpl-bg)" />
+  <rect x="5.5" y="5.5" width="37" height="37" rx="7.8" stroke="#D4AF37" stroke-opacity="0.38" stroke-width="1" />
+  <rect x="14.5" y="10" width="19" height="28" rx="3.5" stroke="#F9F8F6" stroke-width="1.6" stroke-opacity="0.92" />
+  <rect x="21" y="12.5" width="6" height="1.5" rx="0.75" fill="#D4AF37" />
+  <path
+    d="M18.6 18.6L24 30.8L29.4 18.6H26.7L24 25.2L21.3 18.6H18.6Z"
+    fill="url(#vpl-red)"
+  />
+  <rect x="21.2" y="34.5" width="5.6" height="1.2" rx="0.6" fill="#F9F8F6" fill-opacity="0.45" />
+
+  <!-- Wordmark -->
+  <text
+    x="56"
+    y="31"
+    font-family="'Montserrat', 'Segoe UI', system-ui, -apple-system, sans-serif"
+    font-size="23"
+    font-weight="700"
+    letter-spacing="4.5"
+  >
+    <tspan fill="#9E1B1E">V</tspan><tspan fill="#1A1A18">PHONE</tspan>
+  </text>
+</svg>

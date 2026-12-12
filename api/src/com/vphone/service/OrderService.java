@@ -40,7 +40,11 @@ public class OrderService {
         String id = strVal(order.get("id"));
         Map<String, Object> existing = id.isEmpty() ? null : orderDao.findById(id);
 
-        if (existing == null) {
+        boolean isCreate = (existing == null);
+        boolean shouldRestoreOnCancel = false;
+        String createStatus = null;
+
+        if (isCreate) {
             if (id.isEmpty()) {
                 order.put("id", "ord-" + System.currentTimeMillis());
             }
@@ -54,6 +58,7 @@ public class OrderService {
                 order.put("paymentStatus", "UNPAID");
             }
             String newStatus = strVal(order.get("status"));
+            createStatus = newStatus;
             String newPayment = strVal(order.get("paymentStatus")).toUpperCase();
             order.put("paymentStatus", newPayment);
             if (statusRank(newStatus) < 0) {
@@ -116,10 +121,35 @@ public class OrderService {
             if ("Hoàn tất".equals(newStatus) && !"PAID".equals(newPayment)) {
                 throw new IllegalArgumentException("Đơn hàng Ship COD / chưa thanh toán phải xác nhận đã thanh toán trước khi Hoàn tất.");
             }
+            shouldRestoreOnCancel = !"Đã hủy".equals(oldStatus) && "Đã hủy".equals(newStatus);
         }
 
         orderDao.saveOrder(order);
+        if (isCreate && !"Đã hủy".equals(createStatus)) {
+            applyStockDelta(order.get("items"), -1);
+        } else if (shouldRestoreOnCancel) {
+            applyStockDelta(existing.get("items"), 1);
+        }
         return order;
+    }
+
+    private void applyStockDelta(Object itemsObj, int sign) throws SQLException {
+        if (!(itemsObj instanceof List<?> itemsList) || itemsList.isEmpty()) {
+            return;
+        }
+        Map<String, Integer> qtyByProduct = new HashMap<>();
+        for (Object entry : itemsList) {
+            if (!(entry instanceof Map<?, ?> item)) continue;
+            String pid = strVal(item.get("productId"));
+            if (pid.isEmpty()) continue;
+            int qty = item.get("quantity") instanceof Number num ? num.intValue() : 1;
+            if (qty > 0) {
+                qtyByProduct.merge(pid, qty, Integer::sum);
+            }
+        }
+        for (Map.Entry<String, Integer> e : qtyByProduct.entrySet()) {
+            productDao.adjustStockAndCost(e.getKey(), sign * e.getValue(), null, null, null);
+        }
     }
 
     private void validateItemsStock(Object itemsObj) throws SQLException {
@@ -199,6 +229,7 @@ public class OrderService {
         String cancelTag = "[Khách hủy đơn — Lý do: " + cleanReason + "]";
         updated.put("note", oldNote.isEmpty() ? cancelTag : oldNote + " | " + cancelTag);
         orderDao.saveOrder(updated);
+        applyStockDelta(existing.get("items"), 1);
         return updated;
     }
 

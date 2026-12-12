@@ -213,11 +213,12 @@ export function createOrderFromCart(
   const isPickup = input.shippingMethod === 'Nhận tại showroom';
   const shippingFee = isPickup ? 0 : totals.shippingFee;
   const totalAmount = totals.subtotal + shippingFee;
-  const nextNumber = 1001 + existingOrdersCount + Math.floor(Math.random() * 90);
-  const id = `ord-${Date.now()}-${nextNumber}`;
+  const nowMs = Date.now();
+  const uniqueSuffix = `${String(nowMs).slice(-6)}${Math.floor(10 + Math.random() * 90)}`;
+  const id = `ord-${nowMs}-${uniqueSuffix}`;
   return {
     id,
-    orderCode: `VP-${nextNumber}`,
+    orderCode: `VP-${uniqueSuffix}`,
     ...(input.customerId ? { customerId: input.customerId } : {}),
     customerName: input.customerName.trim(),
     customerPhone: input.customerPhone.trim(),
