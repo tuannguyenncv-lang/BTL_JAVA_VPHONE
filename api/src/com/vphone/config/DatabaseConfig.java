@@ -428,31 +428,34 @@ public class DatabaseConfig {
                 List<Map<String, Object>> products = JsonUtils.fromJson(root.get("products").toString(), List.class);
                 String sql = """
                     INSERT INTO san_pham (
-                        ma, ten_san_pham, thuong_hieu, danh_muc, gia_ban, gia_goc, nhan_trang_thai,
+                        ma, duong_dan, ten_san_pham, thuong_hieu, danh_muc, gia_ban, gia_goc, nhan_trang_thai,
                         anh_dai_dien, dung_luong_json, mau_sac_json, mo_ta, thong_so_json, con_hang, hien_thi, ngay_tao
-                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """;
                 try (PreparedStatement ps = c.prepareStatement(sql)) {
                     for (Map<String, Object> p : products) {
+                        String name = (String) p.get("name");
+                        String slug = p.get("slug") != null ? (String) p.get("slug") : com.vphone.dao.ProductDao.toSlug(name);
                         ps.setString(1, (String) p.get("id"));
-                        ps.setString(2, (String) p.get("name"));
-                        ps.setString(3, (String) p.get("brand"));
-                        ps.setString(4, (String) p.get("category"));
-                        ps.setLong(5, ((Number) p.get("price")).longValue());
+                        ps.setString(2, slug);
+                        ps.setString(3, name);
+                        ps.setString(4, (String) p.get("brand"));
+                        ps.setString(5, (String) p.get("category"));
+                        ps.setLong(6, ((Number) p.get("price")).longValue());
                         if (p.get("originalPrice") != null) {
-                            ps.setLong(6, ((Number) p.get("originalPrice")).longValue());
+                            ps.setLong(7, ((Number) p.get("originalPrice")).longValue());
                         } else {
-                            ps.setNull(6, java.sql.Types.BIGINT);
+                            ps.setNull(7, java.sql.Types.BIGINT);
                         }
-                        ps.setString(7, (String) p.get("statusNote"));
-                        ps.setString(8, (String) p.get("image"));
-                        ps.setString(9, JsonUtils.toJson(p.get("storages")));
-                        ps.setString(10, JsonUtils.toJson(p.get("colors")));
-                        ps.setString(11, (String) p.get("description"));
-                        ps.setString(12, JsonUtils.toJson(p.get("specs")));
-                        ps.setInt(13, Boolean.TRUE.equals(p.get("inStock")) ? 1 : 0);
-                        ps.setInt(14, Boolean.TRUE.equals(p.get("isVisible")) ? 1 : 0);
-                        ps.setString(15, java.time.Instant.now().toString());
+                        ps.setString(8, (String) p.get("statusNote"));
+                        ps.setString(9, (String) p.get("image"));
+                        ps.setString(10, JsonUtils.toJson(p.get("storages")));
+                        ps.setString(11, JsonUtils.toJson(p.get("colors")));
+                        ps.setString(12, (String) p.get("description"));
+                        ps.setString(13, JsonUtils.toJson(p.get("specs")));
+                        ps.setInt(14, Boolean.TRUE.equals(p.get("inStock")) ? 1 : 0);
+                        ps.setInt(15, Boolean.TRUE.equals(p.get("isVisible")) ? 1 : 0);
+                        ps.setString(16, java.time.Instant.now().toString());
                         ps.addBatch();
                     }
                     ps.executeBatch();
@@ -464,21 +467,86 @@ public class DatabaseConfig {
                 List<Map<String, Object>> articles = JsonUtils.fromJson(root.get("articles").toString(), List.class);
                 String sql = """
                     INSERT INTO bai_viet (
-                        ma, tieu_de, danh_muc, thoi_gian_doc, ngay_dang, tac_gia, tom_tat, noi_dung_json, anh_dai_dien, hien_thi
-                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                        ma, duong_dan, tieu_de, danh_muc, thoi_gian_doc, ngay_dang, tac_gia, tom_tat, noi_dung_json, anh_dai_dien, hien_thi
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """;
                 try (PreparedStatement ps = c.prepareStatement(sql)) {
                     for (Map<String, Object> a : articles) {
+                        String title = (String) a.get("title");
+                        String slug = a.get("slug") != null ? (String) a.get("slug") : com.vphone.dao.ArticleDao.toSlug(title);
                         ps.setString(1, (String) a.get("id"));
-                        ps.setString(2, (String) a.get("title"));
-                        ps.setString(3, (String) a.get("category"));
-                        ps.setString(4, (String) a.get("readTime"));
-                        ps.setString(5, (String) a.get("publishedAt"));
-                        ps.setString(6, (String) a.get("author"));
-                        ps.setString(7, (String) a.get("excerpt"));
-                        ps.setString(8, JsonUtils.toJson(a.get("content")));
-                        ps.setString(9, (String) a.get("image"));
-                        ps.setInt(10, Boolean.TRUE.equals(a.get("isVisible")) ? 1 : 0);
+                        ps.setString(2, slug);
+                        ps.setString(3, title);
+                        ps.setString(4, (String) a.get("category"));
+                        ps.setString(5, (String) a.get("readTime"));
+                        ps.setString(6, (String) a.get("publishedAt"));
+                        ps.setString(7, (String) a.get("author"));
+                        ps.setString(8, (String) a.get("excerpt"));
+                        ps.setString(9, JsonUtils.toJson(a.get("content")));
+                        ps.setString(10, (String) a.get("image"));
+                        ps.setInt(11, Boolean.TRUE.equals(a.get("isVisible")) ? 1 : 0);
+                        ps.addBatch();
+                    }
+                    ps.executeBatch();
+                }
+            }
+
+            // Seed sample orders
+            if (root.has("orders")) {
+                List<Map<String, Object>> orders = JsonUtils.fromJson(root.get("orders").toString(), List.class);
+                String sql = """
+                    INSERT INTO don_hang (
+                        ma, ma_don_hang, ten_khach_hang, so_dien_thoai, dia_chi, phuong_thuc_tt,
+                        phuong_thuc_gh, trang_thai_tt, ghi_chu, danh_sach_sp_json, tam_tinh,
+                        phi_van_chuyen, tong_tien, trang_thai, ngay_tao
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """;
+                try (PreparedStatement ps = c.prepareStatement(sql)) {
+                    for (Map<String, Object> o : orders) {
+                        String pMethod = String.valueOf(o.get("paymentMethod"));
+                        String pStatus = "Chuyển khoản".equals(pMethod) ? "PAID" : "UNPAID";
+                        ps.setString(1, (String) o.get("id"));
+                        ps.setString(2, (String) o.get("orderCode"));
+                        ps.setString(3, (String) o.get("customerName"));
+                        ps.setString(4, (String) o.get("customerPhone"));
+                        ps.setString(5, (String) o.get("customerAddress"));
+                        ps.setString(6, pMethod);
+                        ps.setString(7, "Giao hỏa tốc 2H");
+                        ps.setString(8, pStatus);
+                        ps.setString(9, (String) o.getOrDefault("note", ""));
+                        ps.setString(10, JsonUtils.toJson(o.get("items")));
+                        ps.setLong(11, ((Number) o.get("subtotal")).longValue());
+                        ps.setLong(12, ((Number) o.get("shippingFee")).longValue());
+                        ps.setLong(13, ((Number) o.get("totalAmount")).longValue());
+                        ps.setString(14, (String) o.get("status"));
+                        ps.setString(15, (String) o.get("createdAt"));
+                        ps.addBatch();
+                    }
+                    ps.executeBatch();
+                }
+            }
+
+            // Seed sample appointments
+            if (root.has("appointments")) {
+                List<Map<String, Object>> appointments = JsonUtils.fromJson(root.get("appointments").toString(), List.class);
+                String sql = """
+                    INSERT INTO lich_hen (
+                        ma, ten_khach_hang, so_dien_thoai, cua_hang, san_pham_quan_tam,
+                        ngay_hen, khung_gio, ghi_chu, trang_thai, ngay_tao
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """;
+                try (PreparedStatement ps = c.prepareStatement(sql)) {
+                    for (Map<String, Object> ap : appointments) {
+                        ps.setString(1, (String) ap.get("id"));
+                        ps.setString(2, (String) ap.get("customerName"));
+                        ps.setString(3, (String) ap.get("customerPhone"));
+                        ps.setString(4, (String) ap.get("showroom"));
+                        ps.setString(5, (String) ap.get("productInterest"));
+                        ps.setString(6, (String) ap.get("date"));
+                        ps.setString(7, (String) ap.get("timeSlot"));
+                        ps.setString(8, (String) ap.getOrDefault("note", ""));
+                        ps.setString(9, (String) ap.get("status"));
+                        ps.setString(10, (String) ap.get("createdAt"));
                         ps.addBatch();
                     }
                     ps.executeBatch();
