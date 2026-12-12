@@ -41,12 +41,14 @@ export function ProductCard({ product }: ProductCardProps) {
     product.price,
     selectedStorage,
     product.storages,
+    product.variantPrices,
   );
   const currentOriginalPrice = product.originalPrice
     ? computeVariantPrice(
         product.originalPrice,
         selectedStorage,
         product.storages,
+        product.variantOriginalPrices,
       )
     : undefined;
 

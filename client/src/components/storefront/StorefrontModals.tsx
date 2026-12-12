@@ -40,12 +40,14 @@ export function ProductDetailModal() {
     selectedProduct.price,
     activeStorage,
     selectedProduct.storages,
+    selectedProduct.variantPrices,
   );
   const originalPrice = selectedProduct.originalPrice
     ? computeVariantPrice(
         selectedProduct.originalPrice,
         activeStorage,
         selectedProduct.storages,
+        selectedProduct.variantOriginalPrices,
       )
     : undefined;
 

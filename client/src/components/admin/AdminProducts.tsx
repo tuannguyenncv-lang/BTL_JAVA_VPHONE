@@ -212,6 +212,8 @@ export function AdminProducts() {
       slug: '',
       gallery: [],
       storages: [],
+      variantPrices: {},
+      variantOriginalPrices: {},
       colors: [],
       specs: [],
       description: '',
@@ -235,6 +237,8 @@ export function AdminProducts() {
       slug: product.slug || toSlug(product.name),
       gallery: [...(product.gallery || [])],
       storages: [...(product.storages || [])],
+      variantPrices: { ...(product.variantPrices || {}) },
+      variantOriginalPrices: { ...(product.variantOriginalPrices || {}) },
       colors: (product.colors || []).map((c) => ({
         ...c,
         images: [...(c.images || [])],
@@ -279,6 +283,19 @@ export function AdminProducts() {
 
     setIsSaving(true);
     try {
+      const cleanedVariantPrices: Record<string, number> = {};
+      const cleanedVariantOriginalPrices: Record<string, number> = {};
+      for (const st of parsedStorages) {
+        const vp = editing.variantPrices?.[st];
+        if (typeof vp === 'number' && Number.isFinite(vp) && vp > 0) {
+          cleanedVariantPrices[st] = Math.round(vp);
+        }
+        const vop = editing.variantOriginalPrices?.[st];
+        if (typeof vop === 'number' && Number.isFinite(vop) && vop > 0) {
+          cleanedVariantOriginalPrices[st] = Math.round(vop);
+        }
+      }
+
       const payload: Partial<Product> = {
         ...editing,
         slug: finalSlug,
@@ -286,6 +303,8 @@ export function AdminProducts() {
         brand: editing.brand.trim() || 'VPhone',
         gallery: (editing.gallery || []).filter(Boolean),
         storages: parsedStorages,
+        variantPrices: cleanedVariantPrices,
+        variantOriginalPrices: cleanedVariantOriginalPrices,
         colors: cleanedColors,
         specs: cleanedSpecs,
         description: plainDesc,
@@ -720,6 +739,74 @@ export function AdminProducts() {
                     placeholder="VD: 128GB, 256GB, 512GB (để trống nếu không có)"
                     className="w-full h-10 px-3 text-sm border border-[#E5E2DC] rounded-sm focus:border-[#9E1B1E] focus:outline-none"
                   />
+                  {(() => {
+                    const variants = storagesText
+                      .split(',')
+                      .map((s) => s.trim())
+                      .filter(Boolean);
+                    if (variants.length === 0) return null;
+                    return (
+                      <div className="mt-3 p-3 bg-[#F9F8F6] border border-[#E5E2DC] rounded-sm space-y-2">
+                        <p className="text-[11px] font-semibold text-[#1A1A18]">
+                          Bảng giá riêng theo từng biến thể (để trống để dùng giá niêm yết chung)
+                        </p>
+                        <div className="space-y-2">
+                          {variants.map((variant) => (
+                            <div
+                              key={variant}
+                              className="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center"
+                            >
+                              <div className="sm:col-span-4 text-xs font-medium text-[#1A1A18] px-2.5 py-1.5 bg-white border border-[#E5E2DC] rounded-sm truncate">
+                                {variant}
+                              </div>
+                              <div className="sm:col-span-4">
+                                <input
+                                  type="number"
+                                  min={0}
+                                  value={editing.variantPrices?.[variant] ?? ''}
+                                  onChange={(e) => {
+                                    const raw = e.target.value;
+                                    const next = { ...(editing.variantPrices || {}) };
+                                    if (!raw) {
+                                      delete next[variant];
+                                    } else {
+                                      next[variant] = Number(raw);
+                                    }
+                                    setEditing({ ...editing, variantPrices: next });
+                                  }}
+                                  placeholder={`Giá bán (mặc định: ${formatVND(editing.price || 0)})`}
+                                  className="w-full h-9 px-2.5 text-xs bg-white border border-[#E5E2DC] rounded-sm focus:border-[#9E1B1E] focus:outline-none"
+                                />
+                              </div>
+                              <div className="sm:col-span-4">
+                                <input
+                                  type="number"
+                                  min={0}
+                                  value={editing.variantOriginalPrices?.[variant] ?? ''}
+                                  onChange={(e) => {
+                                    const raw = e.target.value;
+                                    const next = { ...(editing.variantOriginalPrices || {}) };
+                                    if (!raw) {
+                                      delete next[variant];
+                                    } else {
+                                      next[variant] = Number(raw);
+                                    }
+                                    setEditing({ ...editing, variantOriginalPrices: next });
+                                  }}
+                                  placeholder={
+                                    editing.originalPrice
+                                      ? `Giá gốc (mặc định: ${formatVND(editing.originalPrice)})`
+                                      : 'Giá gốc riêng (tùy chọn)'
+                                  }
+                                  className="w-full h-9 px-2.5 text-xs bg-white border border-[#E5E2DC] rounded-sm focus:border-[#9E1B1E] focus:outline-none"
+                                />
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    );
+                  })()}
                 </div>
 
                 <div className="sm:col-span-2 space-y-2">

@@ -70,11 +70,13 @@ test('formatVND formats Vietnamese currency with dot separators', () => {
   assert.equal(formatVND(-500), '0đ');
 });
 
-test('computeVariantPrice scales price accurately across storage tiers', () => {
-  const tiers = ['256GB', '512GB', '1TB'];
-  assert.equal(computeVariantPrice(34_990_000, '256GB', tiers), 34_990_000);
-  assert.equal(computeVariantPrice(34_990_000, '512GB', tiers), 38_490_000);
-  assert.equal(computeVariantPrice(34_990_000, '1TB', tiers), 41_990_000);
+test('computeVariantPrice returns custom variant price when configured and falls back to basePrice', () => {
+  const tiers = ['65W', '100W', '140W'];
+  const customPrices = { '65W': 1_290_000, '100W': 1_690_000 };
+  assert.equal(computeVariantPrice(1_290_000, '65W', tiers, customPrices), 1_290_000);
+  assert.equal(computeVariantPrice(1_290_000, '100W', tiers, customPrices), 1_690_000);
+  assert.equal(computeVariantPrice(1_290_000, '140W', tiers, customPrices), 1_290_000);
+  assert.equal(computeVariantPrice(34_990_000, '512GB', ['256GB', '512GB']), 34_990_000);
 });
 
 test('filterAndSortProducts respects visibility, category, query, and sort order', () => {

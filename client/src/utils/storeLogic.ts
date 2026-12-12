@@ -21,34 +21,19 @@ export function getProductStock(product?: Pick<Product, 'inStock' | 'stockQuanti
   return product.inStock ? 10 : 0;
 }
 
-const STORAGE_RANK: Record<string, number> = {
-  '64GB': 0,
-  '128GB': 1,
-  '256GB': 2,
-  '512GB': 3,
-  '1TB': 4,
-  '2TB': 5,
-};
-
 export function computeVariantPrice(
   basePrice: number,
   selectedStorage: string,
-  storages: string[],
+  _storages: string[],
+  variantPrices?: Record<string, number>,
 ): number {
-  if (!storages || storages.length <= 1) return basePrice;
-  const baseStorage = storages[0];
-  const baseIndex = STORAGE_RANK[baseStorage] ?? 0;
-  const selectedIndex = STORAGE_RANK[selectedStorage];
-
-  if (selectedIndex !== undefined && STORAGE_RANK[baseStorage] !== undefined) {
-    const stepDiff = selectedIndex - baseIndex;
-    if (stepDiff <= 0) return basePrice;
-    return basePrice + stepDiff * 3_500_000;
+  if (selectedStorage && variantPrices) {
+    const custom = variantPrices[selectedStorage];
+    if (typeof custom === 'number' && Number.isFinite(custom) && custom > 0) {
+      return custom;
+    }
   }
-
-  const pos = storages.indexOf(selectedStorage);
-  if (pos <= 0) return basePrice;
-  return basePrice + pos * 3_500_000;
+  return basePrice;
 }
 
 export function makeCartItemKey(

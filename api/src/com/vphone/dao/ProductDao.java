@@ -54,7 +54,7 @@ public class ProductDao {
         p.put("statusNote", rs.getString("nhan_trang_thai"));
         p.put("image", rs.getString("anh_dai_dien"));
         p.put("gallery", gallery != null ? gallery : Collections.emptyList());
-        p.put("storages", JsonUtils.fromJson(rs.getString("dung_luong_json"), List.class));
+        parseStoragePayload(rs.getString("dung_luong_json"), p);
         p.put("colors", JsonUtils.fromJson(rs.getString("mau_sac_json"), List.class));
         p.put("description", description != null ? description : "");
         p.put("htmlDescription", htmlDescription != null ? htmlDescription : "");
@@ -153,7 +153,7 @@ public class ProductDao {
         String statusNote = (String) p.get("statusNote");
         String image = (String) p.get("image");
         String galleryJson = JsonUtils.toJson(p.get("gallery"));
-        String storagesJson = JsonUtils.toJson(p.get("storages"));
+        String storagesJson = serializeStoragePayload(p);
         String colorsJson = JsonUtils.toJson(p.get("colors"));
         String desc = (String) p.get("description");
         String htmlDesc = (String) p.getOrDefault("htmlDescription", "");
@@ -285,5 +285,57 @@ public class ProductDao {
              ResultSet rs = ps.executeQuery()) {
             return rs.next() ? rs.getInt(1) : 0;
         }
+    }
+
+    @SuppressWarnings("unchecked")
+    private static void parseStoragePayload(String raw, Map<String, Object> target) {
+        if (raw == null || raw.isBlank()) {
+            target.put("storages", Collections.emptyList());
+            return;
+        }
+        String trimmed = raw.trim();
+        if (trimmed.startsWith("{")) {
+            Map<String, Object> payload = JsonUtils.fromJson(trimmed, Map.class);
+            if (payload != null) {
+                Object storages = payload.get("storages");
+                target.put("storages", storages instanceof List ? storages : Collections.emptyList());
+                Map<String, Long> vp = sanitizePriceMap(payload.get("variantPrices"));
+                Map<String, Long> vop = sanitizePriceMap(payload.get("variantOriginalPrices"));
+                if (!vp.isEmpty()) target.put("variantPrices", vp);
+                if (!vop.isEmpty()) target.put("variantOriginalPrices", vop);
+                return;
+            }
+        }
+        List<?> list = JsonUtils.fromJson(trimmed, List.class);
+        target.put("storages", list != null ? list : Collections.emptyList());
+    }
+
+    private static String serializeStoragePayload(Map<String, Object> p) {
+        Object storages = p.get("storages");
+        List<?> storageList = storages instanceof List ? (List<?>) storages : Collections.emptyList();
+        Map<String, Long> vp = sanitizePriceMap(p.get("variantPrices"));
+        Map<String, Long> vop = sanitizePriceMap(p.get("variantOriginalPrices"));
+        if (vp.isEmpty() && vop.isEmpty()) {
+            return JsonUtils.toJson(storageList);
+        }
+        Map<String, Object> wrapper = new HashMap<>();
+        wrapper.put("storages", storageList);
+        if (!vp.isEmpty()) wrapper.put("variantPrices", vp);
+        if (!vop.isEmpty()) wrapper.put("variantOriginalPrices", vop);
+        return JsonUtils.toJson(wrapper);
+    }
+
+    private static Map<String, Long> sanitizePriceMap(Object rawObj) {
+        Map<String, Long> clean = new HashMap<>();
+        if (!(rawObj instanceof Map<?, ?> rawMap)) return clean;
+        for (Map.Entry<?, ?> entry : rawMap.entrySet()) {
+            if (entry.getKey() == null || !(entry.getValue() instanceof Number num)) continue;
+            String key = entry.getKey().toString().trim();
+            long val = num.longValue();
+            if (!key.isEmpty() && val > 0) {
+                clean.put(key, val);
+            }
+        }
+        return clean;
     }
 }

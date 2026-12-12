@@ -27,6 +27,8 @@ export interface Product {
   image: string;
   gallery?: string[];
   storages: string[];
+  variantPrices?: Record<string, number>;
+  variantOriginalPrices?: Record<string, number>;
   colors: ProductColor[];
   description: string;
   htmlDescription?: string;
